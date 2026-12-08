@@ -1,5 +1,5 @@
-:root{--ease:cubic-bezier(.22,1,.36,1);--bg:#F7F8F7;--surface:#fff;--ink:#0F172A;--mute:#475569;--line:#DDE3E0;--green:#0A8F5C;--on-green:#fff;--glass:rgba(255,255,255,.62);--rim:rgba(255,255,255,.7);--shadow:0 1px 2px rgba(15,23,42,.05),0 18px 40px -18px rgba(15,23,42,.18);--shadow-up:0 2px 4px rgba(15,23,42,.06),0 30px 60px -22px rgba(15,23,42,.3)}
-[data-theme=dark]{--bg:#020617;--surface:#0B1426;--ink:#E7EEF5;--mute:#98A6B8;--line:#1C2940;--green:#10B981;--on-green:#03140E;--glass:rgba(11,20,38,.6);--rim:rgba(255,255,255,.08);--shadow:0 1px 2px rgba(0,0,0,.4),0 18px 40px -18px rgba(0,0,0,.7);--shadow-up:0 2px 4px rgba(0,0,0,.5),0 30px 60px -22px rgba(0,0,0,.85)}
+:root{--ease:cubic-bezier(.22,1,.36,1);--bg:#F7F8F7;--surface:#fff;--ink:#0F172A;--mute:#475569;--line:#DDE3E0;--green:#0A8F5C;--on-green:#fff;--grad-a:#FFFFFF;--grad-b:#E6F4EE;--glass:rgba(255,255,255,.62);--rim:rgba(255,255,255,.7);--shadow:0 1px 2px rgba(15,23,42,.05),0 18px 40px -18px rgba(15,23,42,.18);--shadow-up:0 2px 4px rgba(15,23,42,.06),0 30px 60px -22px rgba(15,23,42,.3)}
+[data-theme=dark]{--bg:#020617;--surface:#0B1426;--ink:#E7EEF5;--mute:#98A6B8;--line:#1C2940;--green:#10B981;--on-green:#03140E;--grad-a:#0B1426;--grad-b:#0E2A24;--glass:rgba(11,20,38,.6);--rim:rgba(255,255,255,.08);--shadow:0 1px 2px rgba(0,0,0,.4),0 18px 40px -18px rgba(0,0,0,.7);--shadow-up:0 2px 4px rgba(0,0,0,.5),0 30px 60px -22px rgba(0,0,0,.85)}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 1.08rem/1.6 'Hanken Grotesk',system-ui,sans-serif;transition:background .3s,color .3s;-webkit-font-smoothing:antialiased}
@@ -126,6 +126,10 @@ main>:last-child,.pg>:last-child{padding-bottom:0;margin-bottom:0}
 .tbl tbody th{font-weight:600;white-space:nowrap}
 .tbl td{color:var(--mute)}
 .tbl tr:last-child>*{border-bottom:0}
+
+/* Gradient backgrounds for all boxes (featured card keeps its own stronger gradient) */
+.card,.topics section,.side,blockquote,.node,.outcomes li,.tbl{background:linear-gradient(135deg,var(--grad-a),var(--grad-b))}
+.node.edge{background:transparent}
 @media(max-width:800px){.flow.chain{flex-direction:column}.flow.chain .arr{transform:rotate(90deg)}.tbl tbody th{white-space:normal}}
 
 /* Reveal on scroll: animation (not transition) so hover transforms still work afterwards */
