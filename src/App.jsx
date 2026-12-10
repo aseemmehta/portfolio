@@ -65,6 +65,18 @@ function useTheme() {
   return [t, () => setT(t === 'light' ? 'dark' : 'light')]
 }
 
+function isSubstackUrl(href) {
+  try {
+    const url = new URL(href, window.location.origin)
+    return (
+      (url.protocol === 'https:' || url.protocol === 'http:') &&
+      (url.hostname === 'substack.com' || url.hostname.endsWith('.substack.com'))
+    )
+  } catch {
+    return false
+  }
+}
+
 function Home() {
   const stage = useRef(null)
   useEffect(() => {
@@ -131,7 +143,7 @@ export default function App() {
     const a = e.target.closest('a')
     if (!a) return
     const href = a.getAttribute('href') || ''
-    if (href.includes('substack.com')) {
+    if (isSubstackUrl(href)) {
       const location = a.closest('aside') ? 'say_hello' : a.closest('.detail') ? 'story_footer' : 'card'
       trackEvent('outbound_substack_click', { location })
     } else if (href.startsWith('#/projects/')) {
