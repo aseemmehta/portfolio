@@ -11,11 +11,77 @@
 //   architecture: { heading, layout: 'chain' | 'grid', nodes: [{ name, sub, badge, badgeKind: 'pub' | 'int', text, edge }], note, table: { cols, rows } }
 //   highlights:   { heading, items: [{ title, text }] }
 //   tables:       [{ heading, cols, rows, intro }]
-//   outcomes:     { heading, items: [string] }
+//   outcomes:     { heading, items: [string | { title, text }] }
+//   sections:     [{ heading, paras: [string], figure: { src, alt, caption } }]  (rendered after overview; src is relative to public/)
+//   cta:          { text, label, href }  (footer call to action)
+// Optional on a project: tagline (shown under the card title), externalLink { label, href } (secondary button on the card and the detail header).
+// table option: stack: true turns table rows into stacked cards on narrow screens.
 
 export const CATEGORIES = ['Built using Gen AI', 'Software Development', 'Academic / Capstone']
 
 export const projects = [
+  {
+    slug: 'agentic-workflow',
+    category: 'Built using Gen AI',
+    eyebrow: 'Built using Gen AI · Agentic AI',
+    title: 'Agentic Workflow Framework: Applying GH-600 & Scrum to Daily AI',
+    tagline: 'Eliminating context drift, stale state, and premature execution in everyday AI workflows.',
+    summary: 'Built a modular personal skill framework inspired by GitHub\u2019s Agentic AI (GH-600) patterns and Scrum. Separates planning, execution, writing rules, and a single Google Drive storage gatekeeper so long-running tasks stay focused across chats without leaking sensitive data.',
+    cardTags: ['Agentic AI', 'GH-600', 'Scrum', 'Prompt Governance', 'LLM Orchestration'],
+    allTags: ['Agentic AI', 'GH-600', 'Scrum', 'Prompt Governance', 'LLM Orchestration'],
+    featured: true,
+    repoStatus: 'article',
+    repoUrl: '',
+    externalLink: { label: 'Read on Substack', href: 'https://todo.aseemmehta.substack.com' },
+    cta: 'Read Full Story \u2192',
+    detail: {
+      overview: {
+        heading: 'The Problem: Context Bleed in Long AI Sessions',
+        paras: [
+          'Working inside a single AI chat thread on multi-step tasks eventually causes context bleed, hallucinations, and forgotten rules. Most people cope by summarizing the conversation, opening a fresh chat, and starting over. That workaround wastes time and breaks continuity whenever you manage weekly goals, study plans, or multi-step writing.',
+        ],
+      },
+      sections: [
+        {
+          heading: 'The Approach: GH-600 Patterns + Scrum',
+          paras: [
+            'While preparing for the GitHub Certified: Agentic AI Developer (GH-600) exam, I saw that the engineering patterns used to keep coding agents reliable solve the same problem in everyday non-technical work. Pairing GH-600\u2019s architectural guardrails with Scrum habits like weekly sprints and a strict backlog turned an unpredictable chat box into a structured workflow.',
+          ],
+          figure: {
+            src: 'images/agentic-workflow-architecture.png',
+            alt: 'Architecture flowchart: a user\u2019s daily intent is routed to a Management and Coaching layer (Scrum lifecycle, execution and learning) or an Output and Voice layer (writing and resume standards). Both write through a single storage boundary made of Governance, a Storage Manager (validation, redaction, confirmation gate) and structured docs (plans, logs, ledgers).',
+            caption: 'Architecture: every request is routed by intent, and all reads and writes pass through one storage boundary. Tap the diagram to open it full size.',
+          },
+        },
+      ],
+      tables: [
+        {
+          heading: 'How GH-600 Patterns Map to Daily AI Workflows',
+          stack: true,
+          cols: ['Agentic Pattern', 'GH-600 Software Pattern', 'Personal Workflow Implementation', 'Practical Impact'],
+          rows: [
+            ['Externalized Memory', 'Repository files, issues, and markdown plans over temporary chat scrollback', 'Single Google Drive storage layer holding active sprint docs, backlogs, and study logs', 'Zero lost context when opening a fresh chat or switching models'],
+            ['Selective Context & Security', 'Scoped file reads and secret protection rules', 'Loads only the active document for the current task and excludes sensitive data', 'Lower token usage and no accidental leaks across unrelated tasks'],
+            ['Role Separation', 'Specialized agents (planner, implementer, reviewer) with tool allowlists', 'Distinct layers for Scrum sprints, accountability/mentoring, writing rules, and storage', 'Prevents a planning session from jumping prematurely into execution'],
+            ['Governance & Approval Gates', 'Linting checks, repository rulesets, and human PR sign-off', 'Static skill linting rules and explicit user confirmation before any file update', 'Stops silent overwrites and keeps final decisions with the user'],
+          ],
+        },
+      ],
+      outcomes: {
+        heading: 'Results',
+        items: [
+          { title: 'Seamless Chat Handoffs', text: 'Opening a new session loads only the relevant sprint or study document, restoring state in seconds without re-explaining background rules.' },
+          { title: 'Protected Focus', text: 'Separating weekly sprint planning from daily check-ins stopped mid-week ideas from derailing committed tasks.' },
+          { title: 'Consistent Output Quality', text: 'Isolating tone and formatting rules into a dedicated writing layer cut down repetitive prompt corrections across emails, essays, and resumes.' },
+        ],
+      },
+      cta: {
+        text: 'Read the full narrative and subscribe at',
+        label: 'aseemmehta.substack.com',
+        href: 'https://aseemmehta.substack.com',
+      },
+    },
+  },
   {
     slug: 'job-radar',
     category: 'Built using Gen AI',

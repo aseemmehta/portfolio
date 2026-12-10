@@ -87,7 +87,8 @@ main>:last-child,.pg>:last-child{padding-bottom:0;margin-bottom:0}
 .teaser h3{font-size:1.25rem}
 .teaser .sum{margin:.2rem 0 0;color:var(--mute);font-size:1rem}
 .teaser .chips{margin:.9rem 0 1.2rem}.teaser .chips span{font-size:.85rem}
-.teaser .btn{margin-top:auto}
+.teaser .tagline{margin:.1rem 0 .5rem;font-weight:600;color:var(--ink);font-size:1rem}
+.teaser .acts{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:auto}
 .feat .teaser:first-child h3{font-size:1.6rem}
 
 /* Project detail */
@@ -106,6 +107,13 @@ main>:last-child,.pg>:last-child{padding-bottom:0;margin-bottom:0}
 .outcomes li{position:relative;padding:.9rem 1.1rem .9rem 2.6rem;background:var(--surface);border:1px solid var(--line);border-radius:16px}
 .outcomes li::before{content:"\2713";position:absolute;left:1rem;top:.9rem;color:var(--green);font-weight:800}
 
+.tagline{color:var(--green)}.dhead .tagline{max-width:40rem;font-weight:600;font-size:1.15rem;margin:0 0 1rem}
+.fig{margin:1.4rem 0 .4rem;padding:0}
+.fig a{display:block;background:#fff;border:2px solid var(--green);border-radius:18px;overflow:hidden;box-shadow:var(--shadow)}
+.fig img{display:block;width:100%;max-width:100%;height:auto}
+.fig figcaption{margin-top:.7rem;color:var(--mute);font-size:.9rem}
+.outcomes li b{color:var(--ink)}
+.ctabox{margin:0;padding:1.1rem 1.3rem;border:1px solid var(--green);border-radius:16px;background:color-mix(in srgb,var(--green) 8%,var(--surface));font-weight:600}
 /* Architecture diagram */
 .flow{display:flex;gap:.5rem;align-items:stretch;margin:1.2rem 0 .8rem}
 .flow.chain .node{flex:1 1 0;min-width:0}
@@ -130,6 +138,8 @@ main>:last-child,.pg>:last-child{padding-bottom:0;margin-bottom:0}
 /* Gradient backgrounds for all boxes (featured card keeps its own stronger gradient) */
 .card,.topics section,.side,blockquote,.node,.outcomes li,.tbl{background:linear-gradient(135deg,var(--grad-a),var(--grad-b))}
 .node.edge{background:transparent}
+.tbl.stack{overflow:visible}
+@media(max-width:800px){.tbl.stack{border:0;background:none!important;box-shadow:none}.tbl.stack table,.tbl.stack tbody,.tbl.stack tr,.tbl.stack th,.tbl.stack td{display:block;width:100%}.tbl.stack thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.tbl.stack tr{margin:0 0 1rem;border:1px solid var(--line);border-radius:18px;background:linear-gradient(135deg,var(--grad-a),var(--grad-b));box-shadow:var(--shadow);overflow:hidden}.tbl.stack tbody th{padding:.8rem 1rem;border-bottom:1px solid var(--line);color:var(--green)}.tbl.stack td{border-bottom:0;padding:.55rem 1rem}.tbl.stack td::before{content:attr(data-label);display:block;font-size:.72rem;text-transform:uppercase;letter-spacing:.1em;color:var(--ink);font-weight:700;margin-bottom:.1rem}.tbl.stack tr>*:last-child{padding-bottom:.9rem}}
 @media(max-width:800px){.flow.chain{flex-direction:column}.flow.chain .arr{transform:rotate(90deg)}.tbl tbody th{white-space:normal}}
 
 /* Reveal on scroll: animation (not transition) so hover transforms still work afterwards */
@@ -151,3 +161,9 @@ main>:last-child,.pg>:last-child{padding-bottom:0;margin-bottom:0}
   .hero::before{display:none}
 }
 @media(prefers-contrast:more){:root{--line:#64748B;--mute:var(--ink)}.dock{background:var(--surface)}}
+
+/* Opt-in GA4 consent banner */
+.consent{position:fixed;left:1rem;right:1rem;bottom:1rem;z-index:40;max-width:44rem;margin:0 auto;padding:1rem 1.25rem;border-radius:18px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow-up);display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+.consent p{margin:0;font-size:.95rem;color:var(--mute);flex:1 1 20rem}
+.footer-link{background:none;border:0;padding:0;font:inherit;color:var(--mute);text-decoration:underline;cursor:pointer}
+.footer-link:hover{color:var(--green)}

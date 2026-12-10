@@ -1,16 +1,22 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { NavLink, Navigate, Routes, Route, Link, useLocation } from 'react-router-dom'
 import { profile, stack, experience, recommendations, journey, sde, ai, certs, core } from './data.js'
-import { projects, CATEGORIES } from './data/projects.js'
+import { projects, CATEGORIES, getProject } from './data/projects.js'
 import ProjectCard from './ProjectCard.jsx'
 import ProjectDetail from './ProjectDetail.jsx'
 import { Ext } from './ui.jsx'
+import Consent from './components/Consent.jsx'
+import {
+  analyticsConfigured,
+  initAnalytics,
+  trackEvent,
+  trackPageView,
+} from './lib/analytics.js'
 
 const Topics = ({ items }) => <div className="topics">{items.map(([h, t, list, to]) => <section key={h}><h3>{h}</h3><p>{t}</p>{list && <ul>{list.map(([n, d]) => <li key={n}><b>{n}</b>: {d}</li>)}</ul>}{to && <p className="more"><Link to={to[1]}>{to[0]}</Link></p>}</section>)}</div>
 const GROUP_TITLES = { 'Academic / Capstone': 'Academic / Capstone Project' }
 const Group = ({ category }) => <><h2>{GROUP_TITLES[category] || category}</h2><div className="grid">{projects.filter(p => p.category === category).map(p => <ProjectCard key={p.slug} p={p} />)}</div></>
 const Page = ({ title, children }) => <section className="pg"><h1 className="ph">{title}</h1>{children}</section>
-
 
 const Sun = () => <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg>
 const Moon = () => <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" /></svg>
@@ -84,10 +90,10 @@ function Home() {
       </div>
       <aside>
         <div className="side"><h3>Core stack</h3><p className="chips">{core.map(c => <span key={c}>{c}</span>)}</p><Link to="/journey">The full stack and my journey</Link></div>
-        <div className="side"><h3>Say hello</h3><p>LinkedIn is the best way to reach me.</p><Ext className="btn sm" href={profile.linkedin}>Open LinkedIn</Ext></div>
+        <div className="side"><h3>Say hello</h3><p>LinkedIn is the best way to reach me. I also write on Substack.</p><div className="cta"><Ext className="btn sm" href={profile.linkedin}>LinkedIn</Ext><Ext className="btn sm" href={profile.substack}>Substack</Ext></div></div>
       </aside>
     </div>
-    <section><h2>Featured projects</h2><div className="grid feat">{projects.filter(p => p.featured).slice(0, 3).map(p => <ProjectCard key={p.slug} p={p} />)}</div></section>
+    <section><h2>Featured projects</h2><div className="grid feat">{projects.filter(p => p.featured).slice(0, 4).map(p => <ProjectCard key={p.slug} p={p} />)}</div></section>
   </>)
 }
 
@@ -108,8 +114,32 @@ function Journey() {
 export default function App() {
   const [theme, toggle] = useTheme()
   const { pathname } = useLocation()
-  useEffect(() => { window.scrollTo(0, 0) }, [pathname])
+  const [privacyOpen, setPrivacyOpen] = useState(false)
+
+  useEffect(() => {
+    initAnalytics()
+  }, [])
+
+  useEffect(() => {
+    window.scrollTo(0, 0)
+    trackPageView(pathname)
+  }, [pathname])
+
   useReveal(pathname)
+
+  const handlePageClick = (e) => {
+    const a = e.target.closest('a')
+    if (!a) return
+    const href = a.getAttribute('href') || ''
+    if (href.includes('substack.com')) {
+      const location = a.closest('aside') ? 'say_hello' : a.closest('.detail') ? 'story_footer' : 'card'
+      trackEvent('outbound_substack_click', { location })
+    } else if (href.startsWith('#/projects/')) {
+      const slug = href.slice('#/projects/'.length)
+      if (slug) trackEvent('open_case_study', { slug })
+    }
+  }
+
   const initials = profile.name.split(' ').map(w => w[0]).join('')
   return (<>
     <header className="bar"><div className="dock">
@@ -119,17 +149,27 @@ export default function App() {
       {profile.github && <Ext className="btn sm ghost" href={profile.github}>GitHub</Ext>}
       <Ext className="btn sm" href={profile.linkedin}>LinkedIn</Ext>
     </div></header>
-    <div className="page">
+    <div className="page" onClick={handlePageClick}>
       <main key={pathname} className="route"><Routes>
         <Route path="/" element={<Home />} />
         <Route path="/journey" element={<Journey />} />
         <Route path="/about" element={<Navigate to="/journey" replace />} />
         <Route path="/sde" element={<Page title="Software development"><Topics items={sde} /></Page>} />
-        <Route path="/ai" element={<Page title="Data science and machine learning"><Topics items={ai} /></Page>} />
-      <Route path="/projects" element={<Page title="Projects">{CATEGORIES.map(c => <Group key={c} category={c} />)}</Page>} />
-      <Route path="/projects/:slug" element={<ProjectDetail />} />
-      <Route path="/certifications" element={<Page title="Certifications"><div className="grid g2">{certs.map(c => <article className="card" key={c.name}><h3>{c.name}</h3><p>{c.issuer}{c.when ? ', ' + c.when : ''}</p>{c.link ? <Ext href={c.link}>Verify credential</Ext> : null}</article>)}</div></Page>} />
+        <Route path="/ai" element={<Page title="Data science and machine learning"><div className="grid feat"><ProjectCard p={getProject('agentic-workflow')} /></div><Topics items={ai} /></Page>} />
+        <Route path="/projects" element={<Page title="Projects">{CATEGORIES.map(c => <Group key={c} category={c} />)}</Page>} />
+        <Route path="/projects/:slug" element={<ProjectDetail />} />
+        <Route path="/certifications" element={<Page title="Certifications"><div className="grid g2">{certs.map(c => <article className="card" key={c.name}><h3>{c.name}</h3><p>{c.issuer}{c.when ? ', ' + c.when : ''}</p>{c.link ? <Ext href={c.link}>Verify credential</Ext> : null}</article>)}</div></Page>} />
       </Routes></main>
+      {analyticsConfigured && (
+        <footer>
+          <p>
+            <button type="button" className="footer-link" onClick={() => setPrivacyOpen(true)}>
+              Analytics
+            </button>
+          </p>
+        </footer>
+      )}
     </div>
+    <Consent open={privacyOpen} onClose={() => setPrivacyOpen(false)} />
   </>)
 }

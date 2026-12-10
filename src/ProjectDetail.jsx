@@ -3,7 +3,7 @@ import { Link, Navigate, useParams } from 'react-router-dom'
 import { getProject } from './data/projects.js'
 import { Ext } from './ui.jsx'
 
-const STATUS = { public: 'Public repo', private: 'Private project', academic: 'Academic project' }
+const STATUS = { public: 'Public repo', private: 'Private project', academic: 'Academic project', article: 'Case study' }
 
 const Flow = ({ nodes, layout }) => (
   <div className={'flow ' + layout}>
@@ -18,11 +18,19 @@ const Flow = ({ nodes, layout }) => (
     </Fragment>))}
   </div>)
 
-const DataTable = ({ cols, rows }) => (
-  <div className="tbl"><table>
+const DataTable = ({ cols, rows, stack }) => (
+  <div className={'tbl' + (stack ? ' stack' : '')}><table>
     <thead><tr>{cols.map(c => <th key={c} scope="col">{c}</th>)}</tr></thead>
-    <tbody>{rows.map(r => <tr key={r[0]}>{r.map((c, i) => i === 0 ? <th key={i} scope="row">{c}</th> : <td key={i}>{c}</td>)}</tr>)}</tbody>
+    <tbody>{rows.map(r => <tr key={r[0]}>{r.map((c, i) => i === 0 ? <th key={i} scope="row">{c}</th> : <td key={i} data-label={cols[i]}>{c}</td>)}</tr>)}</tbody>
   </table></div>)
+
+const Figure = ({ src, alt, caption }) => {
+  const url = import.meta.env.BASE_URL + src
+  return (<figure className="fig">
+    <a href={url} target="_blank" rel="noopener noreferrer"><img src={url} alt={alt} loading="lazy" /></a>
+    {caption && <figcaption>{caption}</figcaption>}
+  </figure>)
+}
 
 export default function ProjectDetail() {
   const { slug } = useParams()
@@ -35,12 +43,16 @@ export default function ProjectDetail() {
     <header className="dhead">
       <p className="eyebrow">{p.eyebrow}</p>
       <h1 className="dh">{p.title}</h1>
+      {p.tagline && <p className="lead tagline">{p.tagline}</p>}
       <p className="chips">{p.allTags.map(t => <span key={t}>{t}</span>)}</p>
       <p className="repo">{p.repoStatus === 'public' && p.repoUrl
         ? <Ext className="btn sm" href={p.repoUrl}>View on GitHub</Ext>
-        : <span className="priv">{STATUS[p.repoStatus]}</span>}</p>
+        : p.externalLink
+          ? <Ext className="btn sm" href={p.externalLink.href}>{p.externalLink.label}</Ext>
+          : <span className="priv">{STATUS[p.repoStatus]}</span>}</p>
     </header>
     {d.overview && <section className="ds"><h2>{d.overview.heading}</h2>{d.overview.paras.map(t => <p className="lead" key={t}>{t}</p>)}</section>}
+    {d.sections && d.sections.map(x => <section className="ds" key={x.heading}><h2>{x.heading}</h2>{x.paras && x.paras.map(t => <p className="lead" key={t}>{t}</p>)}{x.figure && <Figure {...x.figure} />}</section>)}
     {a && <section className="ds"><h2>{a.heading}</h2>
       <Flow nodes={a.nodes} layout={a.layout || 'grid'} />
       {a.note && <p className="note">{a.note}</p>}
@@ -49,7 +61,8 @@ export default function ProjectDetail() {
     {d.highlights && <section className="ds"><h2>{d.highlights.heading}</h2>
       <div className="grid hl">{d.highlights.items.map(h => <div className="card" key={h.title}><h3>{h.title}</h3><p>{h.text}</p></div>)}</div>
     </section>}
-    {d.tables && d.tables.map(t => <section className="ds" key={t.heading}><h2>{t.heading}</h2>{t.intro && <p className="lead">{t.intro}</p>}<DataTable cols={t.cols} rows={t.rows} /></section>)}
-    {d.outcomes && <section className="ds"><h2>{d.outcomes.heading}</h2><ul className="outcomes">{d.outcomes.items.map(o => <li key={o}>{o}</li>)}</ul></section>}
+    {d.tables && d.tables.map(t => <section className="ds" key={t.heading}><h2>{t.heading}</h2>{t.intro && <p className="lead">{t.intro}</p>}<DataTable cols={t.cols} rows={t.rows} stack={t.stack} /></section>)}
+    {d.outcomes && <section className="ds"><h2>{d.outcomes.heading}</h2><ul className="outcomes">{d.outcomes.items.map(o => typeof o === 'string' ? <li key={o}>{o}</li> : <li key={o.title}><b>{o.title}:</b> {o.text}</li>)}</ul></section>}
+    {d.cta && <section className="ds"><p className="ctabox">{d.cta.text} <Ext href={d.cta.href}>{d.cta.label}</Ext>.</p></section>}
   </article>)
 }
