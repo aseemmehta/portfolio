@@ -32,7 +32,7 @@ export const projects = [
     featured: true,
     repoStatus: 'article',
     repoUrl: '',
-    externalLink: { label: 'Read on Substack', href: 'https://todo.aseemmehta.substack.com' },
+    externalLink: { label: 'Read on Substack', href: 'https://aseemmehta.substack.com/p/why-your-ai-assistant-loses-focus' },
     cta: 'Read Full Story \u2192',
     detail: {
       overview: {
