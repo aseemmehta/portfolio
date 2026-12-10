@@ -6,6 +6,7 @@ export const profile = {
   intro: 'Backend engineer working primarily in Java and Python, designing Spring Boot microservices, Kafka event pipelines, and Oracle data systems serving 800,000+ users.',
   linkedin: 'https://www.linkedin.com/in/aseem-mehta01/',
   github: 'https://github.com/aseemmehta',
+  substack: 'https://aseemmehta.substack.com',
   recsUrl: 'https://www.linkedin.com/in/aseem-mehta01/details/recommendations/?detailScreenTabIndex=0',
 }
 export const stack = {
