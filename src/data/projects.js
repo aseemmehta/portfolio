@@ -3,7 +3,7 @@
 //
 // category:   'Built using Gen AI' | 'Software Development' | 'Academic / Capstone'
 // repoStatus: 'public' | 'private' | 'academic'. repoUrl is optional; a GitHub link shows only when status is public AND repoUrl is set.
-// featured:   true shows on Home (first 3, in array order).
+// featured:   true shows on Home (first 4, in array order).
 // cta:        label of the button on the teaser card.
 //
 // detail (every key is optional; ProjectDetail renders only what exists):
@@ -48,7 +48,7 @@ export const projects = [
             'While preparing for the GitHub Certified: Agentic AI Developer (GH-600) exam, I saw that the engineering patterns used to keep coding agents reliable solve the same problem in everyday non-technical work. Pairing GH-600\u2019s architectural guardrails with Scrum habits like weekly sprints and a strict backlog turned an unpredictable chat box into a structured workflow.',
           ],
           figure: {
-            src: 'images/agentic-workflow-architecture.png',
+            src: 'images/agentic-workflow-architecture.webp',
             alt: 'Architecture flowchart: a user\u2019s daily intent is routed to a Management and Coaching layer (Scrum lifecycle, execution and learning) or an Output and Voice layer (writing and resume standards). Both write through a single storage boundary made of Governance, a Storage Manager (validation, redaction, confirmation gate) and structured docs (plans, logs, ledgers).',
             caption: 'Architecture: every request is routed by intent, and all reads and writes pass through one storage boundary. Tap the diagram to open it full size.',
           },
@@ -204,7 +204,7 @@ export const projects = [
         heading: 'Engineering highlights',
         items: [
           { title: 'Gen AI as a design partner', text: 'Many short design-and-feedback rounds, each one narrowing the look, copy and structure.' },
-          { title: 'Safe by default', text: 'A private working repo, an automated personal-data check before publishing, and noindex while content is unfinished.' },
+          { title: 'Safe by default', text: 'A private working repo and an automated personal-data check before anything is published.' },
           { title: 'Light and dark themes', text: 'Design tokens drive both themes, with a responsive layout and reduced-motion support.' },
           { title: 'Free-tier hosting', text: 'A static React and Vite build with hash routing, so it runs on GitHub Pages with no server.' },
         ],
@@ -228,7 +228,7 @@ export const projects = [
     allTags: ['Java', 'Spring Boot 3', 'Spring Cloud Gateway', 'PostgreSQL 16', 'JPA', 'Flyway', 'React 18', 'Vite', 'NGINX', 'Docker Compose', 'OpenAPI / Swagger'],
     featured: true,
     repoStatus: 'private',
-    repoUrl: '', // [ADD BATTLESHIP GITHUB URL] To link it: set repoStatus to 'public' and paste the URL here. Otherwise leave as private.
+    repoUrl: '',
     cta: 'Read Architecture →',
     detail: {
       overview: {

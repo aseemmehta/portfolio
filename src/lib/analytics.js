@@ -64,6 +64,9 @@ function clearCookies() {
   });
 }
 
+// Current route from the hash, e.g. '#/projects/tasker' -> '/projects/tasker'.
+const currentPath = () => location.hash.replace(/^#/, '') || '/';
+
 export function accept() {
   if (!analyticsConfigured) return;
   write('granted');
@@ -72,6 +75,8 @@ export function accept() {
     window.gtag('consent', 'update', { analytics_storage: 'granted' });
   } else load();
   notify();
+  // The route effect in App.jsx already ran before consent, so count the page the visitor is on now.
+  trackPageView(currentPath());
 }
 
 export function decline() {
@@ -92,6 +97,7 @@ export function trackPageView(pathname) {
   if (getConsent() !== 'granted' || !window.gtag) return;
   window.gtag('event', 'page_view', {
     page_path: pathname,
+    page_title: document.title,
     page_location: cleanUrl(pathname),
   });
 }
