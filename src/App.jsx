@@ -114,13 +114,26 @@ function Journey() {
     <div className="split">
       <div>
         <p className="intro">My journey in tech started with a family Pentium II PC, taking it apart, partitioning drives, reinstalling operating systems, and building early webpages just to see how things worked. That same curiosity has shaped every stop since: spotting pain points and automating them away, pushing hard through an MS in Computer Science spanning both software engineering and data science, and building production systems from scratch across my internship and backend roles. At every stage, the goal has been the same: keep upskilling, stay close to the engineering, and leave systems stronger than I found them.</p>
-        <section><h2>My path</h2><ol className="timeline">{journey.map(j => <li className={'mile' + (j.now ? ' now' : '')} key={j.org}><div className="card"><span className="when">{j.when}</span><h3>{j.org}</h3>{j.role && <p className="role">{j.role}</p>}<p>{j.text}</p></div></li>)}</ol></section>
+        <section><h2>My path</h2><ol className="timeline">{journey.map(j => <li className={'mile' + (j.now ? ' now' : '')} key={j.when + j.org}><div className="card"><span className="when">{j.when}</span><h3>{j.org}</h3>{j.role && <p className="role">{j.role}</p>}<p>{j.text}</p></div></li>)}</ol></section>
       </div>
       <aside>
         <div className="side stack"><h3>The full tech stack</h3>{Object.entries(stack).map(([k, v]) => <div key={k}><h4>{k}</h4><p className="chips">{v.map(x => <span key={x}>{x}</span>)}</p></div>)}</div>
       </aside>
     </div>
   </Page>)
+}
+
+const PAGE_TITLES = {
+  '/journey': 'My Journey',
+  '/sde': 'Software development',
+  '/ai': 'Data science and machine learning',
+  '/projects': 'Projects',
+  '/certifications': 'Certifications',
+}
+function titleFor(pathname) {
+  const m = pathname.match(/^\/projects\/([^/]+)/)
+  const label = m ? getProject(m[1])?.title : PAGE_TITLES[pathname]
+  return label ? label + ' | ' + profile.name : profile.name + ' | Software Engineer'
 }
 
 export default function App() {
@@ -132,8 +145,20 @@ export default function App() {
     initAnalytics()
   }, [])
 
+  const lastPath = useRef(null)
   useEffect(() => {
+    document.title = titleFor(pathname)
     window.scrollTo(0, 0)
+    // After a route change (not the first load), move focus to the page heading so
+    // screen readers announce the new page and keyboard users start at the top.
+    if (lastPath.current !== null && lastPath.current !== pathname) {
+      const h1 = document.querySelector('main h1')
+      if (h1) {
+        h1.setAttribute('tabindex', '-1')
+        h1.focus({ preventScroll: true })
+      }
+    }
+    lastPath.current = pathname
     trackPageView(pathname)
   }, [pathname])
 
@@ -171,6 +196,7 @@ export default function App() {
         <Route path="/projects" element={<Page title="Projects">{CATEGORIES.map(c => <Group key={c} category={c} />)}</Page>} />
         <Route path="/projects/:slug" element={<ProjectDetail />} />
         <Route path="/certifications" element={<Page title="Certifications"><div className="grid g2">{certs.map(c => <article className="card" key={c.name}><h3>{c.name}</h3><p>{c.issuer}{c.when ? ', ' + c.when : ''}</p>{c.link ? <Ext href={c.link}>Verify credential</Ext> : null}</article>)}</div></Page>} />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes></main>
       {analyticsConfigured && (
         <footer>
