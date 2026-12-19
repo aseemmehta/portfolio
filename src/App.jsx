@@ -6,6 +6,7 @@ import ProjectCard from './ProjectCard.jsx'
 import ProjectDetail from './ProjectDetail.jsx'
 import { Ext } from './ui.jsx'
 import Consent from './components/Consent.jsx'
+import HeroScene from './components/HeroScene.jsx'
 import {
   analyticsConfigured,
   initAnalytics,
@@ -90,7 +91,7 @@ function Home() {
   }, [])
   return (<>
     <header className="hero">
-      <div className="stage" ref={stage}><img className="heroimg" src={import.meta.env.BASE_URL + 'hero.webp'} alt="Illustration of a desk where data flows from a server rack through connected microservice nodes to two monitors" /></div>
+      <div className="stage" ref={stage}><HeroScene /></div>
       <p className="eyebrow">{profile.title}</p>
       <h1>{profile.heading}</h1>
       <p className="intro">{profile.intro}</p>
