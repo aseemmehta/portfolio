@@ -5,7 +5,7 @@
 // from the mug beside the monitors.
 
 const FLOWS = [
-  { id: 'monitor-to-server', d: 'M 745 230 C 620 300 370 310 220 214', delay: '0s', dur: '3.6s' },
+  { id: 'monitor-to-server', d: 'M 745 270 C 690 320 635 250 575 300 C 525 345 450 350 390 320 C 330 290 280 325 220 350', delay: '0s', dur: '3.6s' },
   { id: 'server-to-cloud', d: 'M 220 190 C 330 162 420 160 500 180', delay: '1.1s', dur: '3.2s' },
   { id: 'server-to-cloud-2', d: 'M 220 190 C 330 162 420 160 500 180', delay: '2.2s', dur: '3.2s' },
 ]
