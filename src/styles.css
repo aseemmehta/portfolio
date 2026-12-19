@@ -210,3 +210,13 @@ main>:last-child,.pg>:last-child{padding-bottom:0;margin-bottom:0}
 .footer-link{background:none;border:0;padding:0;font:inherit;color:var(--mute);text-decoration:underline;cursor:pointer}
 .footer-link:hover{color:var(--green)}
 main h1:focus{outline:none}
+
+.ha-hex-node {
+  animation: ha-hex-pulse 2.4s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@keyframes ha-hex-pulse {
+  0%, 100% { opacity: .55; transform: scale(.92) translate(var(--tx, 0), var(--ty, 0)); }
+  50% { opacity: 1; transform: scale(1.08) translate(var(--tx, 0), var(--ty, 0)); }
+}
