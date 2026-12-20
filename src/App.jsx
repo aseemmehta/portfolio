@@ -4,7 +4,7 @@ import { profile, stack, experience, recommendations, journey, sde, ai, certs, c
 import { projects, CATEGORIES, getProject } from './data/projects.js'
 import ProjectCard from './ProjectCard.jsx'
 import ProjectDetail from './ProjectDetail.jsx'
-import { Ext } from './ui.jsx'
+import { Ext, safeHref } from './ui.jsx'
 import Consent from './components/Consent.jsx'
 import HeroScene from './components/HeroScene.jsx'
 import {
@@ -48,15 +48,21 @@ function useReveal(key) {
   useEffect(() => {
     const els = [...document.querySelectorAll(REVEAL)]
     els.forEach(el => {
-      const i = Array.prototype.indexOf.call(el.parentElement.children, el)
-      el.style.setProperty('--d', Math.min(i, 6) * 80 + 'ms')
+      const i = el.parentElement ? Array.prototype.indexOf.call(el.parentElement.children, el) : 0
+      el.style.setProperty('--d', Math.min(Math.max(i, 0), 6) * 80 + 'ms')
       el.classList.add('rv')
     })
     const io = new IntersectionObserver(entries => entries.forEach(e => {
       if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target) }
     }), { threshold: 0.1, rootMargin: '0px 0px -6% 0px' })
     els.forEach(el => io.observe(el))
-    return () => io.disconnect()
+    return () => {
+      io.disconnect()
+      els.forEach(el => {
+        el.classList.remove('rv', 'in')
+        el.style.removeProperty('--d')
+      })
+    }
   }, [key])
 }
 
@@ -67,10 +73,12 @@ function useTheme() {
 }
 
 function isSubstackUrl(href) {
+  const safe = safeHref(href)
+  if (!safe) return false
   try {
-    const url = new URL(href, window.location.origin)
+    const url = new URL(safe)
     return (
-      (url.protocol === 'https:' || url.protocol === 'http:') &&
+      url.protocol === 'https:' &&
       (url.hostname === 'substack.com' || url.hostname.endsWith('.substack.com'))
     )
   } catch {
@@ -99,11 +107,11 @@ function Home() {
     <div className="split">
       <div>
         <section><h2>Production experience</h2>{experience.map(e => <div className="job" key={e.org}><h3>{e.role}, {e.org}</h3><small>{e.when}</small><ul>{e.points.map(x => <li key={x}>{x}</li>)}</ul></div>)}</section>
-        <section><h2>Testimonials</h2><div className="quotes">{recommendations.filter(r => r.featured).map(r => <blockquote key={r.who}>{r.quote}<cite>{r.who}, {r.role}</cite></blockquote>)}</div><p className="morelink"><Ext className="more" href={profile.recsUrl}>Read all recommendations on LinkedIn</Ext></p></section>
+        <section><h2>Testimonials</h2><div className="quotes">{recommendations.filter(r => r.featured).map(r => <blockquote key={r.who}>{r.quote}<cite>{r.who}, {r.role}</cite></blockquote>)}</div>{safeHref(profile.recsUrl) && <p className="morelink"><Ext className="more" href={profile.recsUrl}>Read all recommendations on LinkedIn</Ext></p>}</section>
       </div>
       <aside>
         <div className="side"><h3>Core stack</h3><p className="chips">{core.map(c => <span key={c}>{c}</span>)}</p><Link to="/journey">The full stack and my journey</Link></div>
-        <div className="side"><h3>Say hello</h3><p>LinkedIn is the best way to reach me. I also write on Substack.</p><div className="cta"><Ext className="btn sm" href={profile.linkedin}>LinkedIn</Ext><Ext className="btn sm" href={profile.substack}>Substack</Ext></div></div>
+        <div className="side"><h3>Say hello</h3><p>LinkedIn is the best way to reach me. I also write on Substack.</p><div className="cta">{safeHref(profile.linkedin) && <Ext className="btn sm" href={profile.linkedin}>LinkedIn</Ext>}{safeHref(profile.substack) && <Ext className="btn sm" href={profile.substack}>Substack</Ext>}</div></div>
       </aside>
     </div>
     <section><h2>Featured projects</h2><div className="grid feat">{projects.filter(p => p.featured).slice(0, 4).map(p => <ProjectCard key={p.slug} p={p} />)}</div></section>
@@ -173,7 +181,7 @@ export default function App() {
       const location = a.closest('aside') ? 'say_hello' : a.closest('.detail') ? 'story_footer' : 'card'
       trackEvent('outbound_substack_click', { location })
     } else if (href.startsWith('#/projects/')) {
-      const slug = href.slice('#/projects/'.length)
+      const slug = href.slice('#/projects/'.length).split(/[?#]/)[0]
       if (slug) trackEvent('open_case_study', { slug })
     }
   }
@@ -184,8 +192,8 @@ export default function App() {
       <Link to="/" className="brand"><span className="mono">{initials}</span><span className="nm">{profile.name}</span></Link>
       <Nav />
       <button className="tog" onClick={toggle} aria-label="Switch between light and dark theme">{theme === 'light' ? <Moon /> : <Sun />}</button>
-      {profile.github && <Ext className="btn sm ghost" href={profile.github}>GitHub</Ext>}
-      <Ext className="btn sm" href={profile.linkedin}>LinkedIn</Ext>
+      {safeHref(profile.github) && <Ext className="btn sm ghost" href={profile.github}>GitHub</Ext>}
+      {safeHref(profile.linkedin) && <Ext className="btn sm" href={profile.linkedin}>LinkedIn</Ext>}
     </div></header>
     <div className="page" onClick={handlePageClick}>
       <main key={pathname} className="route"><Routes>
@@ -196,7 +204,7 @@ export default function App() {
         <Route path="/ai" element={<Page title="Data science and machine learning"><div className="grid feat"><ProjectCard p={getProject('agentic-workflow')} /></div><Topics items={ai} /></Page>} />
         <Route path="/projects" element={<Page title="Projects">{CATEGORIES.map(c => <Group key={c} category={c} />)}</Page>} />
         <Route path="/projects/:slug" element={<ProjectDetail />} />
-        <Route path="/certifications" element={<Page title="Certifications"><div className="grid g2">{certs.map(c => <article className="card" key={c.name}><h3>{c.name}</h3><p>{c.issuer}{c.when ? ', ' + c.when : ''}</p>{c.link ? <Ext href={c.link}>Verify credential</Ext> : null}</article>)}</div></Page>} />
+        <Route path="/certifications" element={<Page title="Certifications"><div className="grid g2">{certs.map(c => <article className="card" key={c.name}><h3>{c.name}</h3><p>{c.issuer}{c.when ? ', ' + c.when : ''}</p>{safeHref(c.link) ? <Ext href={c.link}>Verify credential</Ext> : null}</article>)}</div></Page>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes></main>
       {analyticsConfigured && (

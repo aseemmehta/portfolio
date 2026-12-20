@@ -43,41 +43,9 @@ nav a:hover,nav a.active{color:var(--ink)}
 .heroart{display:block;width:100%;height:100%;transform:translate3d(0,calc(var(--p,0)*26px),0) scale(1.12);will-change:transform}
 [data-theme=dark] .heroart{filter:saturate(1.08)}
 
-/* Animated hero: a lively anime-inspired room. offset-path moves each data
-   packet along its connection curve; the rest are staggered CSS keyframes. */
-.ha-packet{offset-distance:0%;animation-name:ha-travel;animation-timing-function:linear;animation-iteration-count:infinite}
-@keyframes ha-travel{0%{offset-distance:0%;opacity:0}8%{opacity:1}90%{opacity:1}100%{offset-distance:100%;opacity:0}}
-.ha-flow{animation:ha-dash 1.5s linear infinite}
-@keyframes ha-dash{to{stroke-dashoffset:-36}}
-.ha-led{animation:ha-blink 1.6s ease-in-out infinite}
-@keyframes ha-blink{0%,100%{fill:#34D399;opacity:1}50%{fill:#0EA5E9;opacity:.45}}
-.ha-sunbeat{transform-box:fill-box;transform-origin:center;animation:ha-sunbeat 12s ease-in-out infinite}
-@keyframes ha-sunbeat{
-  0%,100%{opacity:.5;transform:scale(.9)}
-  8%{opacity:.95;transform:scale(1.04)}
-  26%{opacity:1;transform:scale(1.12)}
-  36%{opacity:.6;transform:scale(.96)}
-  48%{opacity:.95;transform:scale(1.08)}
-  58%{opacity:.78;transform:scale(1)}
-  75%{opacity:.5;transform:scale(.9)}
-}
-.ha-target-cloud{animation:ha-breathe 5s ease-in-out infinite}
-@keyframes ha-breathe{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
-.ha-skycloud.c1{animation:ha-drift 22s ease-in-out infinite alternate}
-.ha-skycloud.c2{animation:ha-drift 28s ease-in-out infinite alternate-reverse}
-@keyframes ha-drift{from{transform:translateX(-12px)}to{transform:translateX(16px)}}
-.ha-scan{animation:ha-scan 4.5s ease-in-out infinite}
-@keyframes ha-scan{0%,100%{opacity:0}50%{opacity:.35}}
-.ha-blink{animation:ha-blink 2.4s steps(1,end) infinite}
-.ha-wisp{fill:none;stroke:#FFFFFF;stroke-width:5;stroke-linecap:round;opacity:0;filter:url(#ha-soft);transform-box:fill-box;transform-origin:center bottom}
-.ha-wisp.w1{animation:ha-vapor 3.9s ease-in-out infinite}
-.ha-wisp.w2{animation:ha-vapor 3.9s ease-in-out 1.3s infinite}
-.ha-wisp.w3{animation:ha-vapor 3.9s ease-in-out 2.6s infinite}
-@keyframes ha-vapor{
-  0%{opacity:0;transform:translate(0,12px) scale(.8)}
-  22%{opacity:.6}
-  68%{opacity:.4}
-  100%{opacity:0;transform:translate(12px,-30px) scale(1.3)}
+/* Hero animation is self-contained in HeroScene.jsx. Keep only safe fallbacks here. */
+@supports not (offset-path: path("M 0 0 L 1 1")) {
+  .heroart .ha-packet { display: none !important; }
 }
 
 /* Content */
@@ -190,11 +158,8 @@ main>:last-child,.pg>:last-child{padding-bottom:0;margin-bottom:0}
   html{scroll-behavior:auto}
   .js .rv{opacity:1}.js .rv.in{animation:none}
   .heroart{transform:scale(1.04)}
-  .ha-packet,.ha-flow,.ha-led,.ha-sunbeat,.ha-target-cloud,.ha-skycloud,.ha-scan,.ha-blink,.ha-wisp{animation:none}
-  .ha-wisp{opacity:.35}
-  .ha-packet{opacity:1}
-  .ha-scan{opacity:.12}
-  .ha-sunbeat{opacity:.8}
+  .heroart *,.heroart *::before,.heroart *::after{animation:none !important;transition:none !important}
+  .ha-packet{display:none !important}
   .btn:active,.tog:active,.card:hover{transform:none}
   .btn,.tog,.card,.pill{transition:border-color .2s,filter .2s,color .2s}
 }

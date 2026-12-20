@@ -1,7 +1,7 @@
 import { Fragment } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { getProject } from './data/projects.js'
-import { Ext } from './ui.jsx'
+import { Ext, safeHref } from './ui.jsx'
 
 const STATUS = { public: 'Public repo', private: 'Private project', academic: 'Academic project', article: 'Case study' }
 
@@ -25,7 +25,10 @@ const DataTable = ({ cols, rows, stack }) => (
   </table></div>)
 
 const Figure = ({ src, alt, caption }) => {
-  const url = import.meta.env.BASE_URL + src
+  const clean = typeof src === 'string' && /^(?!https?:|data:|javascript:|\/\/)[a-zA-Z0-9._\/-]+$/.test(src) ? src.replace(/^\/+/, '') : ''
+  const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL : import.meta.env.BASE_URL + '/'
+  const url = clean ? base + clean : ''
+  if (!url) return null
   return (<figure className="fig">
     <a href={url} target="_blank" rel="noopener noreferrer"><img src={url} alt={alt} loading="lazy" /></a>
     {caption && <figcaption>{caption}</figcaption>}
@@ -45,11 +48,11 @@ export default function ProjectDetail() {
       <h1 className="dh">{p.title}</h1>
       {p.tagline && <p className="lead tagline">{p.tagline}</p>}
       <p className="chips">{p.allTags.map(t => <span key={t}>{t}</span>)}</p>
-      <p className="repo">{p.repoStatus === 'public' && p.repoUrl
+      <p className="repo">{p.repoStatus === 'public' && safeHref(p.repoUrl)
         ? <Ext className="btn sm" href={p.repoUrl}>View on GitHub</Ext>
-        : p.externalLink
+        : safeHref(p.externalLink?.href)
           ? <Ext className="btn sm" href={p.externalLink.href}>{p.externalLink.label}</Ext>
-          : <span className="priv">{STATUS[p.repoStatus]}</span>}</p>
+          : <span className="priv">{STATUS[p.repoStatus] || 'Project'}</span>}</p>
     </header>
     {d.overview && <section className="ds"><h2>{d.overview.heading}</h2>{d.overview.paras.map(t => <p className="lead" key={t}>{t}</p>)}</section>}
     {d.sections && d.sections.map(x => <section className="ds" key={x.heading}><h2>{x.heading}</h2>{x.paras && x.paras.map(t => <p className="lead" key={t}>{t}</p>)}{x.figure && <Figure {...x.figure} />}</section>)}
@@ -63,6 +66,6 @@ export default function ProjectDetail() {
     </section>}
     {d.tables && d.tables.map(t => <section className="ds" key={t.heading}><h2>{t.heading}</h2>{t.intro && <p className="lead">{t.intro}</p>}<DataTable cols={t.cols} rows={t.rows} stack={t.stack} /></section>)}
     {d.outcomes && <section className="ds"><h2>{d.outcomes.heading}</h2><ul className="outcomes">{d.outcomes.items.map(o => typeof o === 'string' ? <li key={o}>{o}</li> : <li key={o.title}><b>{o.title}:</b> {o.text}</li>)}</ul></section>}
-    {d.cta && <section className="ds"><p className="ctabox">{d.cta.text} <Ext href={d.cta.href}>{d.cta.label}</Ext>.</p></section>}
+    {d.cta && safeHref(d.cta.href) && <section className="ds"><p className="ctabox">{d.cta.text} <Ext href={d.cta.href}>{d.cta.label}</Ext>.</p></section>}
   </article>)
 }

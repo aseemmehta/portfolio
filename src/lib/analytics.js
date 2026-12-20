@@ -17,7 +17,6 @@ const write = v => {
 export const analyticsConfigured = /^G-[A-Z0-9]{4,}$/.test(GA_ID);
 
 export const getConsent = () => {
-  if (!analyticsConfigured) return null;
   const v = read();
   return v === 'granted' || v === 'denied' ? v : null;
 };
@@ -54,10 +53,17 @@ function load() {
 
 function clearCookies() {
   const host = location.hostname;
+  const parts = host.split('.');
+  const domains = new Set([host, '.' + host, '']);
+  for (let i = 0; i <= parts.length - 2; i += 1) {
+    const d = parts.slice(i).join('.');
+    domains.add(d);
+    domains.add('.' + d);
+  }
   document.cookie.split(';').forEach(c => {
     const name = c.split('=')[0].trim();
-    if (name === '_ga' || name.startsWith('_ga_') || name === '_gid') {
-      [host, '.' + host, ''].forEach(d => {
+    if (name === '_ga' || name.startsWith('_ga_') || name === '_gid' || name === '_gat') {
+      domains.forEach(d => {
         document.cookie = name + '=; Max-Age=0; path=/' + (d ? '; domain=' + d : '');
       });
     }
@@ -68,8 +74,11 @@ function clearCookies() {
 const currentPath = () => location.hash.replace(/^#/, '') || '/';
 
 export function accept() {
-  if (!analyticsConfigured) return;
   write('granted');
+  if (!analyticsConfigured) {
+    notify();
+    return;
+  }
   if (loaded && window.gtag) {
     window['ga-disable-' + GA_ID] = false;
     window.gtag('consent', 'update', { analytics_storage: 'granted' });
@@ -81,11 +90,9 @@ export function accept() {
 
 export function decline() {
   write('denied');
-  if (analyticsConfigured) {
-    window['ga-disable-' + GA_ID] = true;
-    if (loaded && window.gtag) window.gtag('consent', 'update', { analytics_storage: 'denied' });
-    clearCookies();
-  }
+  window['ga-disable-' + GA_ID] = true;
+  if (loaded && window.gtag) window.gtag('consent', 'update', { analytics_storage: 'denied' });
+  clearCookies();
   notify();
 }
 
@@ -94,7 +101,7 @@ export function initAnalytics() {
 }
 
 export function trackPageView(pathname) {
-  if (getConsent() !== 'granted' || !window.gtag) return;
+  if (!analyticsConfigured || getConsent() !== 'granted' || typeof window.gtag !== 'function') return;
   window.gtag('event', 'page_view', {
     page_path: pathname,
     page_title: document.title,
@@ -103,6 +110,6 @@ export function trackPageView(pathname) {
 }
 
 export function trackEvent(name, params = {}) {
-  if (getConsent() !== 'granted' || !window.gtag) return;
+  if (!analyticsConfigured || getConsent() !== 'granted' || typeof window.gtag !== 'function') return;
   window.gtag('event', name, params);
 }
