@@ -1,156 +1,139 @@
-// Animated hero illustration: server rack on the left, sunlit vista window in
-// the center, dual dashboards on the right, data flowing from the window-side
-// monitor to the server and then to the cloud, and vapor rising from the mug.
+// Soft isometric 3D hero illustration: sleek miniature server rack on the left,
+// recessed twilight vista window with target cloud in the center-back, higher
+// wooden desk with side-by-side dual dashboards, desk robot companion,
+// ergonomic office chair, and two slow microservices data streams.
 //
-// Self-contained: all keyframes live in the <style> block so the piece animates
-// wherever it is dropped in. Respects prefers-reduced-motion.
+// Self-contained: drop-in replacement for HeroScene with zero external assets.
+// Respects prefers-reduced-motion.
 
-const FLOWS = [
-  {
-    id: 'monitor-to-server',
-    // Starts at the left edge of the window-side monitor, drops onto the warm
-    // desk band so the bright cyan stream stays clearly visible.
-    d: 'M 700 296 C 668 336 618 358 548 362 C 470 366 404 374 344 382 C 312 386 288 382 268 370',
-    delay: '0s',
-    dur: '4.4s',
-  },
-  {
-    id: 'server-to-cloud',
-    // Lifts off the top of the rack and arcs into the cloud floating in the window.
-    d: 'M 208 149 C 300 116 352 110 420 132 C 468 147 498 168 514 190',
-    delay: '0.8s',
-    dur: '3.8s',
-  },
-  {
-    id: 'server-to-cloud-2',
-    d: 'M 208 149 C 300 116 352 110 420 132 C 468 147 498 168 514 190',
-    delay: '2.0s',
-    dur: '3.8s',
-  },
+const OX = 575
+const OY = 345
+const IX = 0.94
+const IY = 0.34
+
+// Isometric 3D -> 2D projection helper
+const iso = (x, y, z = 0) => [
+  +(OX + (x - y) * IX).toFixed(1),
+  +(OY + (x + y) * IY - z).toFixed(1),
 ]
 
-const WISPS = [
-  { cls: 'w1', d: 'M 654 344 C 642 322 666 310 654 288 C 644 270 659 262 654 244', delay: '0s' },
-  { cls: 'w2', d: 'M 672 347 C 662 325 684 313 674 291 C 664 273 680 263 675 247', delay: '1.4s' },
-  { cls: 'w3', d: 'M 690 344 C 680 323 702 311 692 290 C 683 273 698 264 693 248', delay: '2.8s' },
-]
+const pts = list => list.map(([x, y]) => `${x},${y}`).join(' ')
 
-const MONO = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace'
+const quad = (p1, p2, p3, p4) => pts([iso(...p1), iso(...p2), iso(...p3), iso(...p4)])
+
+// Reusable 3D isometric prism (top, front-right +x, front-left +y)
+function IsoBox({
+  x0,
+  x1,
+  y0,
+  y1,
+  z0,
+  z1,
+  top,
+  right,
+  left,
+  stroke = 'none',
+  strokeWidth = 1,
+  opacity = 1,
+}) {
+  return (
+    <g opacity={opacity} stroke={stroke} strokeWidth={strokeWidth} strokeLinejoin="round">
+      <polygon points={quad([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1])} fill={top} />
+      <polygon points={quad([x1, y0, z1], [x1, y1, z1], [x1, y1, z0], [x1, y0, z0])} fill={right} />
+      <polygon points={quad([x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0])} fill={left} />
+    </g>
+  )
+}
 
 const STYLE = `
-.heroart { shape-rendering: geometricPrecision; }
+.isohero { shape-rendering: geometricPrecision; }
 
-/* --- LEDs on the rack --- */
-.heroart .ha-led { fill: #22D3EE; animation: ha-pulse 2.4s ease-in-out infinite; }
-@keyframes ha-pulse { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
+/* --- Server LEDs --- */
+.isohero .ih-led { fill: #22D3EE; animation: ih-pulse 3.6s ease-in-out infinite; }
+@keyframes ih-pulse { 0%, 100% { opacity: .28; } 50% { opacity: .95; } }
 
-/* --- Blinking status dot --- */
-.heroart .ha-blink { fill: #34D399; animation: ha-blink 2.2s steps(1, end) infinite; }
-@keyframes ha-blink { 0%, 55% { opacity: 1; } 56%, 100% { opacity: .12; } }
+/* --- Calm status indicator --- */
+.isohero .ih-blink { animation: ih-blink 3.2s ease-in-out infinite; }
+@keyframes ih-blink { 0%, 100% { opacity: .95; } 50% { opacity: .25; } }
 
-/* --- Dashed data streams --- */
-.heroart .ha-flow { animation: ha-dash .9s linear infinite; }
-@keyframes ha-dash { to { stroke-dashoffset: -20; } }
+/* --- Slow dashed guide rails --- */
+.isohero .ih-flow { animation: ih-dash 3.2s linear infinite; }
+@keyframes ih-dash { to { stroke-dashoffset: -24; } }
 
-/* --- Glowing data packets travelling along the streams --- */
-.heroart .ha-packet {
+/* --- Slow glowing data packets --- */
+.isohero .ih-packet {
   transform-box: fill-box;
   transform-origin: center;
   offset-rotate: 0deg;
-  animation-name: ha-packet;
-  animation-timing-function: cubic-bezier(.5, .05, .5, .95);
+  animation-name: ih-packet;
+  animation-timing-function: cubic-bezier(.45, .05, .55, .95);
   animation-iteration-count: infinite;
 }
-@keyframes ha-packet {
-  0%   { offset-distance: 0%;   opacity: 0; transform: scale(.5); }
-  10%  {                        opacity: 1; transform: scale(1); }
-  85%  {                        opacity: 1; transform: scale(1); }
-  100% { offset-distance: 100%; opacity: 0; transform: scale(.5); }
+@keyframes ih-packet {
+  0%   { offset-distance: 0%;   opacity: 0; transform: scale(.55); }
+  12%  {                        opacity: 1; transform: scale(1); }
+  84%  {                        opacity: 1; transform: scale(1); }
+  100% { offset-distance: 100%; opacity: 0; transform: scale(.55); }
 }
 
-/* --- Screen scanline sweep --- */
-.heroart .ha-scan { animation: ha-scan 5.5s linear infinite; }
-@keyframes ha-scan {
-  0%   { transform: translateY(-140px); opacity: 0; }
-  12%  {                                opacity: .85; }
-  82%  {                                opacity: .85; }
-  100% { transform: translateY(150px);  opacity: 0; }
-}
+/* --- Drifting sky clouds --- */
+.isohero .ih-cloud-a { animation: ih-drift 42s ease-in-out infinite alternate; }
+.isohero .ih-cloud-b { animation: ih-drift 54s ease-in-out infinite alternate-reverse; }
+@keyframes ih-drift { from { transform: translateX(-8px); } to { transform: translateX(10px); } }
 
-/* --- Clouds drifting behind the window --- */
-.heroart .ha-skycloud.c1 { animation: ha-drift 46s ease-in-out infinite alternate; }
-.heroart .ha-skycloud.c2 { animation: ha-drift 34s ease-in-out infinite alternate-reverse; }
-@keyframes ha-drift { from { transform: translateX(-16px); } to { transform: translateX(18px); } }
-
-/* --- Birds gliding across the vista --- */
-.heroart .ha-birds { animation: ha-glide 90s linear infinite; }
-@keyframes ha-glide {
-  0%   { transform: translateX(-70px); }
-  100% { transform: translateX(310px); }
-}
-
-/* --- Sun halo breathe --- */
-.heroart .ha-sun-glow { animation: ha-sun 7s ease-in-out infinite; }
-@keyframes ha-sun { 0%, 100% { opacity: .7; } 50% { opacity: 1; } }
-
-/* --- Cloud in the window bobbing --- */
-.heroart .ha-target-cloud {
+/* --- Target cloud gentle bob --- */
+.isohero .ih-target-cloud {
   transform-box: fill-box;
   transform-origin: center;
-  animation: ha-bob 6s ease-in-out infinite;
+  animation: ih-bob 7s ease-in-out infinite;
 }
-@keyframes ha-bob { 0%, 100% { transform: translateY(-3px); } 50% { transform: translateY(3px); } }
+@keyframes ih-bob { 0%, 100% { transform: translateY(-2.5px); } 50% { transform: translateY(2.5px); } }
 
-/* --- Expanding signal rings around the cloud --- */
-.heroart .ha-ring {
+/* --- Soft cloud signal ring --- */
+.isohero .ih-ring {
   transform-box: fill-box;
   transform-origin: center;
-  animation: ha-ring 3.4s ease-out infinite;
+  animation: ih-ring 4.8s ease-out infinite;
 }
-@keyframes ha-ring {
-  0%   { transform: scale(.8); opacity: .55; }
-  100% { transform: scale(1.45); opacity: 0; }
+@keyframes ih-ring {
+  0%   { transform: scale(.82); opacity: .55; }
+  100% { transform: scale(1.42); opacity: 0; }
 }
-
-/* --- Rack ambient glow --- */
-.heroart .ha-machine-glow { animation: ha-machine 5s ease-in-out infinite; }
-@keyframes ha-machine { 0%, 100% { opacity: .85; } 50% { opacity: 1; } }
 
 /* --- Coffee vapor --- */
-.heroart .ha-wisp {
+.isohero .ih-wisp {
   transform-box: fill-box;
   transform-origin: center bottom;
-  animation: ha-wisp 4.2s ease-in-out infinite;
+  animation: ih-wisp 5.2s ease-in-out infinite;
 }
-@keyframes ha-wisp {
-  0%   { opacity: 0;   transform: translateY(8px)  scaleX(.85); }
-  25%  { opacity: .7; }
-  70%  { opacity: .45; }
-  100% { opacity: 0;   transform: translateY(-22px) scaleX(1.2); }
+@keyframes ih-wisp {
+  0%   { opacity: 0;   transform: translateY(5px); }
+  30%  { opacity: .55; }
+  75%  { opacity: .3; }
+  100% { opacity: 0;   transform: translateY(-14px); }
 }
 
-/* --- Window light beams --- */
-.heroart .ha-beam-a { animation: ha-beam 6s ease-in-out infinite; }
-.heroart .ha-beam-b { animation: ha-beam 7.5s ease-in-out infinite; }
-@keyframes ha-beam { 0%, 100% { opacity: .12; } 50% { opacity: .26; } }
+/* --- Subtle evening glow breathe --- */
+.isohero .ih-beam { animation: ih-beam 8s ease-in-out infinite; }
+@keyframes ih-beam { 0%, 100% { opacity: .09; } 50% { opacity: .16; } }
 
-/* --- Robot eyes: look left, blink, look right --- */
-.heroart .ha-robot-eyes {
+/* --- Robot eyes: glance left, blink, glance right --- */
+.isohero .ih-robot-eyes {
   transform-box: fill-box;
   transform-origin: center;
-  animation: ha-eye-idle 7s ease-in-out infinite;
+  animation: ih-eyes 8s ease-in-out infinite;
 }
-@keyframes ha-eye-idle {
-  0%, 30%, 50%, 100% { transform: translateX(0) scaleY(1); opacity: 1; }
-  35%, 42%          { transform: translateX(-1.5px) scaleY(1); }
-  46%               { transform: translateX(0) scaleY(.12); opacity: .7; }
-  48%               { transform: translateX(0) scaleY(1); opacity: 1; }
-  70%, 78%          { transform: translateX(1.5px) scaleY(1); }
+@keyframes ih-eyes {
+  0%, 34%, 52%, 100% { transform: translateX(0) scaleY(1); opacity: 1; }
+  38%, 44%           { transform: translateX(-1.2px) scaleY(1); }
+  48%                { transform: translateX(0) scaleY(.12); opacity: .65; }
+  50%                { transform: translateX(0) scaleY(1); opacity: 1; }
+  72%, 80%           { transform: translateX(1.2px) scaleY(1); }
 }
 
 /* --- Respect reduced motion --- */
 @media (prefers-reduced-motion: reduce) {
-  .heroart *, .heroart *::before, .heroart *::after {
+  .isohero *, .isohero *::before, .isohero *::after {
     animation: none !important;
     transition: none !important;
   }
@@ -158,812 +141,984 @@ const STYLE = `
 `
 
 export default function HeroScene() {
-  // Keyboard perspective geometry (recentered under the monitor pair)
-  const kbTopY = 396
-  const kbBotY = 438
-  const kbTopL = 790
-  const kbTopR = 960
-  const kbBotL = 764
-  const kbBotR = 980
-  const kbLeftAt = y => kbTopL + (kbBotL - kbTopL) * ((y - kbTopY) / (kbBotY - kbTopY))
-  const kbRightAt = y => kbTopR + (kbBotR - kbTopR) * ((y - kbTopY) / (kbBotY - kbTopY))
-
-  // Feature-detect offset-path so packets are not shown misplaced on unsupported browsers.
   const canOffsetPath =
     typeof CSS !== 'undefined' &&
     typeof CSS.supports === 'function' &&
     CSS.supports('offset-path: path("M 0 0 L 1 1")')
 
-  const kbRows = [
-    { y: 402, h: 7, count: 13 },
-    { y: 411, h: 7, count: 13 },
-    { y: 420, h: 7, count: 12 },
+  // Desk surface height
+  const DESK_Z = 72
+
+  // Normalized 2D -> 3D helpers for flat planes
+  const winPt = (u, v) => iso(-194.5, 18 - u * 146, 184 - v * 118)
+  const monLPt = (u, v) => iso(-48 + u * 78, -129.5, DESK_Z + 74 - v * 54)
+  const monRPt = (u, v) => iso(56 + u * 88, -129.5, DESK_Z + 80 - v * 60)
+  const srvPt = (u, v) => iso(-119.5, 114 - u * 54, 148 - v * 143)
+  // Robot pushed further back on the desk (y = -98..-74)
+  const botPt = (u, v) => iso(-74 + u * 28, -73.6, DESK_Z + 25 - v * 22)
+
+  // Dynamic endpoints for the two calm microservices data streams
+  const pMon = monLPt(0.0, 0.5)
+  const pSrvIn = srvPt(0.5, 0.38)
+  const pSrvTop = iso(-146, 87, 149)
+  const cloudCx = 432
+  const cloudCy = 130
+
+  const flows = [
+    {
+      id: 'monitor-to-server',
+      // Gentle squiggle routing above/behind the robot and desk into the server rack
+      d: `M ${pMon[0]} ${pMon[1]} C 618 150 582 162 544 184 C 508 205 478 192 444 214 C 420 229 402 238 ${pSrvIn[0]} ${pSrvIn[1]}`,
+      delay: '0s',
+      dur: '6.8s',
+    },
+    {
+      id: 'server-to-cloud',
+      d: `M ${pSrvTop[0]} ${pSrvTop[1]} C 350 132 386 112 ${cloudCx - 2} ${cloudCy - 1}`,
+      delay: '2.6s',
+      dur: '6.2s',
+    },
   ]
 
-  const bottomSegs = [0.14, 0.16, 0.4, 0.16, 0.14]
-  const bottomY = 429
-  const bottomH = 8
-  const bottomGap = 2
-  const bottomL = kbLeftAt(bottomY) + 6
-  const bottomR = kbRightAt(bottomY) - 6
-  const bottomAvail = bottomR - bottomL - bottomGap * (bottomSegs.length - 1)
-  const bottomKeys = (() => {
-    let cursor = bottomL
-    return bottomSegs.map(f => {
-      const w = bottomAvail * f
-      const key = { x: cursor, y: bottomY, w, h: bottomH }
-      cursor += w + bottomGap
-      return key
-    })
-  })()
+  // Left monitor topology nodes
+  const topoNodes = [
+    { u: 0.19, v: 0.44, r: 3.1, c: '#38BDF8' },
+    { u: 0.42, v: 0.28, r: 3.1, c: '#34D399' },
+    { u: 0.44, v: 0.68, r: 3.1, c: '#FBBF24' },
+    { u: 0.67, v: 0.48, r: 3.4, c: '#22D3EE' },
+    { u: 0.23, v: 0.78, r: 2.6, c: '#5EEAD4' },
+  ]
+  const topoEdges = [
+    [0, 1],
+    [0, 2],
+    [0, 4],
+    [1, 3],
+    [2, 3],
+  ]
+
+  // Right monitor line chart points
+  const chartLine = [
+    [0.24, 0.66],
+    [0.36, 0.5],
+    [0.48, 0.56],
+    [0.6, 0.36],
+    [0.72, 0.44],
+    [0.83, 0.28],
+    [0.93, 0.34],
+  ]
+
+  const barData = [
+    { h: 0.14, c: '#34D399' },
+    { h: 0.21, c: '#38BDF8' },
+    { h: 0.11, c: '#FBBF24' },
+    { h: 0.18, c: '#5EEAD4' },
+    { h: 0.13, c: '#38BDF8' },
+  ]
+
+  // Coffee mug on the right side of the desk
+  const mugBase = iso(158, -78, DESK_Z)
+  const mugTop = iso(158, -78, DESK_Z + 16)
+  const wisps = [
+    {
+      d: `M ${mugTop[0] - 3} ${mugTop[1] - 4} C ${mugTop[0] - 8} ${mugTop[1] - 15} ${mugTop[0] + 2} ${mugTop[1] - 22} ${mugTop[0] - 3} ${mugTop[1] - 34}`,
+      delay: '0s',
+    },
+    {
+      d: `M ${mugTop[0] + 4} ${mugTop[1] - 2} C ${mugTop[0] - 1} ${mugTop[1] - 13} ${mugTop[0] + 9} ${mugTop[1] - 21} ${mugTop[0] + 4} ${mugTop[1] - 33}`,
+      delay: '2.4s',
+    },
+  ]
+
+  // 5-star chair base geometry centered under the chair at (54, -6)
+  const chairCenter = [54, -6]
+  const chairLegs = [0, 72, 144, 216, 288].map(deg => {
+    const rad = (deg * Math.PI) / 180
+    return [chairCenter[0] + Math.cos(rad) * 23, chairCenter[1] + Math.sin(rad) * 23]
+  })
 
   return (
     <svg
-      className="heroart"
+      className="isohero"
       viewBox="0 0 1150 500"
       role="img"
-      aria-label="Animated anime-style workspace: data flows from the monitor beside the window to a glowing server rack on the left and then up to a cloud in the window, while vapor rises from a mug labeled Where's my coffee"
-      preserveAspectRatio="xMaxYMax meet"
+      aria-label="Soft isometric 3D workspace: a raised wooden desk with side-by-side dual monitors, a tiny robot companion on the desk, and an ergonomic office chair; calm glowing data streams flow to a sleek miniature server rack on the left and up to a floating cloud outside a recessed evening window"
+      preserveAspectRatio="xMidYMid meet"
     >
       <style>{STYLE}</style>
 
       <defs>
-        <linearGradient id="ha-wall" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#FFE9C2" />
-          <stop offset=".5" stopColor="#F9C99A" />
-          <stop offset="1" stopColor="#B9E4F8" />
+        <linearGradient id="ih-bg" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#FFF5E4" />
+          <stop offset=".55" stopColor="#FDE7CC" />
+          <stop offset="1" stopColor="#E4F4FD" />
         </linearGradient>
-        <linearGradient id="ha-sky" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#1E90FF" />
-          <stop offset=".5" stopColor="#67CEFF" />
-          <stop offset=".8" stopColor="#FFE8A3" />
-          <stop offset="1" stopColor="#FFC56B" />
+
+        <linearGradient id="ih-wall-l" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#FFF7EB" />
+          <stop offset="1" stopColor="#F5DEC2" />
         </linearGradient>
-        <linearGradient id="ha-lake" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#8FE0FF" />
-          <stop offset="1" stopColor="#2E9FC9" />
+        <linearGradient id="ih-wall-r" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#FBEBD6" />
+          <stop offset="1" stopColor="#EED1B1" />
         </linearGradient>
-        <linearGradient id="ha-mountain" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#6FA8B8" />
-          <stop offset="1" stopColor="#2E6170" />
+        <linearGradient id="ih-floor" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#FCE9D2" />
+          <stop offset="1" stopColor="#EBCAA5" />
         </linearGradient>
-        <linearGradient id="ha-wood" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#E3A05C" />
-          <stop offset=".45" stopColor="#B85C2E" />
-          <stop offset="1" stopColor="#7A351B" />
+
+        {/* Evening / twilight sky gradient for strong contrast with cyan stream */}
+        <linearGradient id="ih-sky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#1B254B" />
+          <stop offset=".38" stopColor="#3B356B" />
+          <stop offset=".68" stopColor="#A6586C" />
+          <stop offset=".88" stopColor="#EB966B" />
+          <stop offset="1" stopColor="#F7C27D" />
         </linearGradient>
-        <linearGradient id="ha-wood-top" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#FFD08A" />
-          <stop offset=".5" stopColor="#EAA45E" />
-          <stop offset="1" stopColor="#C46F32" />
-        </linearGradient>
-        <linearGradient id="ha-machine" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#3E5A73" />
-          <stop offset=".45" stopColor="#162235" />
-          <stop offset="1" stopColor="#050A14" />
-        </linearGradient>
-        <linearGradient id="ha-machine-side" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#5A7A94" />
-          <stop offset="1" stopColor="#1E293B" />
-        </linearGradient>
-        <linearGradient id="ha-screen" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#06404F" />
-          <stop offset="1" stopColor="#03101C" />
-        </linearGradient>
-        <linearGradient id="ha-screen-glow" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#34D399" stopOpacity=".55" />
-          <stop offset="1" stopColor="#38BDF8" stopOpacity="0" />
-        </linearGradient>
-        <linearGradient id="ha-mouse" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#6FF7E0" />
-          <stop offset=".45" stopColor="#0EA5E9" />
-          <stop offset="1" stopColor="#1D4ED8" />
-        </linearGradient>
-        <linearGradient id="ha-keycap" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#E2E8F0" />
-          <stop offset="1" stopColor="#64748B" />
-        </linearGradient>
-        <linearGradient id="ha-kbd-base" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#3B4B61" />
-          <stop offset="1" stopColor="#0B1220" />
-        </linearGradient>
-        <linearGradient id="ha-beam" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#FFF6C7" stopOpacity=".5" />
-          <stop offset="1" stopColor="#FFF6C7" stopOpacity="0" />
-        </linearGradient>
-        <linearGradient id="ha-glass" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#FFFFFF" stopOpacity=".28" />
-          <stop offset=".4" stopColor="#FFFFFF" stopOpacity="0" />
-        </linearGradient>
-        <radialGradient id="ha-sun" cx="50%" cy="50%" r="50%">
-          <stop offset="0" stopColor="#FFFCE0" />
-          <stop offset=".5" stopColor="#FFE066" stopOpacity=".85" />
-          <stop offset="1" stopColor="#FFB347" stopOpacity=".2" />
+        <radialGradient id="ih-sun" cx="50%" cy="50%" r="50%">
+          <stop offset="0" stopColor="#FFF5D6" />
+          <stop offset=".45" stopColor="#FBBF77" stopOpacity=".8" />
+          <stop offset="1" stopColor="#EA8568" stopOpacity="0" />
         </radialGradient>
-        <pattern id="ha-dots" width="26" height="26" patternUnits="userSpaceOnUse">
-          <circle cx="1.5" cy="1.5" r="1.1" fill="#7C4A2D" opacity=".16" />
-        </pattern>
-        <filter id="ha-blur" x="-50%" y="-50%" width="200%" height="200%">
-          <feGaussianBlur stdDeviation="9" />
+
+        <linearGradient id="ih-desk-top" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#F4C089" />
+          <stop offset="1" stopColor="#D99457" />
+        </linearGradient>
+        <linearGradient id="ih-screen" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#0A3A4A" />
+          <stop offset="1" stopColor="#071726" />
+        </linearGradient>
+        <linearGradient id="ih-beam" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#FDBA74" stopOpacity=".42" />
+          <stop offset="1" stopColor="#FDBA74" stopOpacity="0" />
+        </linearGradient>
+
+        <filter id="ih-blur-lg" x="-50%" y="-50%" width="200%" height="200%">
+          <feGaussianBlur stdDeviation="14" />
         </filter>
-        <filter id="ha-soft" x="-50%" y="-50%" width="200%" height="200%">
-          <feGaussianBlur stdDeviation="2.5" />
+        <filter id="ih-blur-sm" x="-50%" y="-50%" width="200%" height="200%">
+          <feGaussianBlur stdDeviation="3.5" />
         </filter>
-        <filter id="ha-flow-glow" x="-60%" y="-60%" width="220%" height="220%">
-          <feGaussianBlur stdDeviation="5" result="blur" />
+        <filter id="ih-glow" x="-60%" y="-60%" width="220%" height="220%">
+          <feGaussianBlur stdDeviation="4" result="b" />
           <feMerge>
-            <feMergeNode in="blur" />
-            <feMergeNode in="blur" />
+            <feMergeNode in="b" />
             <feMergeNode in="SourceGraphic" />
           </feMerge>
         </filter>
-        <clipPath id="ha-window">
-          <rect x="392" y="70" width="360" height="244" rx="18" />
-        </clipPath>
-        <clipPath id="ha-screen-l">
-          <rect x="708" y="232" width="152" height="114" rx="6" />
-        </clipPath>
-        <clipPath id="ha-screen-r">
-          <rect x="883" y="213" width="158" height="132" rx="7" />
+
+        <clipPath id="ih-win-clip">
+          <polygon points={pts([winPt(0, 0), winPt(1, 0), winPt(1, 1), winPt(0, 1)])} />
         </clipPath>
       </defs>
 
-      {/* ===== Warm room wall ===== */}
-      <rect width="1150" height="500" fill="url(#ha-wall)" />
-      <circle cx="620" cy="120" r="250" fill="#FFD98A" opacity=".26" filter="url(#ha-blur)" />
-      <circle cx="120" cy="100" r="170" fill="#F472B6" opacity=".10" filter="url(#ha-blur)" />
-      <circle cx="1030" cy="90" r="190" fill="#FFD98A" opacity=".16" filter="url(#ha-blur)" />
-      <rect width="1150" height="500" fill="url(#ha-dots)" />
+      {/* ===== Clean warm hero backdrop with generous negative space ===== */}
+      <rect width="1150" height="500" fill="url(#ih-bg)" />
+      <circle cx="575" cy="210" r="290" fill="#FFFDF8" opacity=".48" filter="url(#ih-blur-lg)" />
+      <circle cx="835" cy="180" r="170" fill="#BAE6FD" opacity=".28" filter="url(#ih-blur-lg)" />
 
-      {/* ===== Left shelves + hanging plant ===== */}
-      <g opacity=".95">
-        <rect x="0" y="40" width="130" height="10" rx="4" fill="#8A4B2E" />
-        <rect x="0" y="120" width="110" height="9" rx="4" fill="#8A4B2E" />
-        {[0, 1, 2, 3, 4].map(i => (
-          <rect
-            key={i}
-            x={10 + i * 20}
-            y={14 + (i % 2) * 4}
-            width="12"
-            height="26"
-            rx="2"
-            fill={i % 2 ? '#F97316' : '#A16207'}
-          />
-        ))}
-        {[0, 1, 2, 3].map(i => (
-          <rect
-            key={`b-${i}`}
-            x={8 + i * 22}
-            y={94}
-            width="14"
-            height="26"
-            rx="2"
-            fill={i % 2 ? '#16A34A' : '#CA8A04'}
-          />
-        ))}
-        <path d="M 76 54 C 60 80 92 96 72 126 C 62 144 84 158 70 176" fill="none" stroke="#22C55E" strokeWidth="3" />
-        <path d="M 88 54 C 100 78 78 98 98 122" fill="none" stroke="#16A34A" strokeWidth="2.5" />
-        {[0, 1, 2, 3, 4, 5].map(i => (
-          <ellipse
-            key={`leaf-${i}`}
-            cx={64 + (i % 3) * 16}
-            cy={74 + i * 16}
-            rx="11"
-            ry="6"
-            fill={i % 2 ? '#84CC16' : '#22C55E'}
-            transform={`rotate(${i % 2 ? 28 : -28} ${64 + (i % 3) * 16} ${74 + i * 16})`}
-            opacity=".95"
-          />
-        ))}
-      </g>
-
-      {/* ===== Right shelves + plant (decor, may crop on narrow containers) ===== */}
-      <g opacity=".92">
-        <rect x="1020" y="38" width="130" height="10" rx="4" fill="#8A4B2E" />
-        <rect x="1040" y="118" width="110" height="9" rx="4" fill="#8A4B2E" />
-        {[0, 1, 2, 3, 4].map(i => (
-          <rect
-            key={`rb-${i}`}
-            x={1032 + i * 20}
-            y={12 + (i % 2) * 4}
-            width="12"
-            height="26"
-            rx="2"
-            fill={i % 2 ? '#16A34A' : '#CA8A04'}
-          />
-        ))}
-        <ellipse cx="1076" cy="64" rx="18" ry="12" fill="#84CC16" opacity=".9" />
-        <ellipse cx="1094" cy="76" rx="14" ry="9" fill="#22C55E" opacity=".85" />
-      </g>
-
-      {/* ===== Pendant lamp ===== */}
-      <g>
-        <line x1="150" y1="0" x2="150" y2="46" stroke="#334155" strokeWidth="4" />
-        <path d="M 120 68 C 124 46 176 46 180 68 Z" fill="#1E293B" />
-        <ellipse cx="150" cy="68" rx="30" ry="8" fill="#334155" />
-        <circle cx="150" cy="66" r="8" fill="#FDE68A" />
-        <circle cx="150" cy="66" r="26" fill="#FDE68A" opacity=".35" filter="url(#ha-blur)" />
-      </g>
-
-      {/* ===== Wide window with sunlit vista ===== */}
-      <g>
-        <rect x="378" y="54" width="388" height="274" rx="26" fill="#FFFFFF" opacity=".86" />
-        <rect x="392" y="70" width="360" height="244" rx="18" fill="url(#ha-sky)" />
-        <g clipPath="url(#ha-window)">
-          {/* Drifting clouds */}
-          <g className="ha-skycloud c1">
-            <ellipse cx="500" cy="120" rx="52" ry="24" fill="#FFFFFF" opacity=".95" />
-            <ellipse cx="538" cy="102" rx="44" ry="29" fill="#FFFFFF" opacity=".98" />
-            <ellipse cx="574" cy="118" rx="50" ry="25" fill="#FFFFFF" opacity=".94" />
-            <ellipse cx="530" cy="134" rx="72" ry="22" fill="#FFFFFF" opacity=".98" />
-          </g>
-          <g className="ha-skycloud c2">
-            <ellipse cx="428" cy="170" rx="38" ry="15" fill="#FFFFFF" opacity=".8" />
-            <ellipse cx="452" cy="160" rx="25" ry="18" fill="#FFFFFF" opacity=".88" />
-          </g>
-
-          {/* Sun */}
-          <g className="ha-sun-glow">
-            <circle cx="700" cy="114" r="68" fill="url(#ha-sun)" />
-            <g stroke="#FFF4C2" strokeWidth="3" strokeLinecap="round" opacity=".95">
-              {[0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330].map(a => (
-                <line key={a} x1="700" y1="82" x2="700" y2="66" transform={`rotate(${a} 700 114)`} />
-              ))}
-            </g>
-            <circle cx="700" cy="114" r="24" fill="#FFF7CC" />
-            <circle cx="700" cy="114" r="14" fill="#FFFFFF" opacity=".95" />
-          </g>
-
-          {/* Birds */}
-          <g
-            className="ha-birds"
-            stroke="#0F172A"
-            strokeWidth="1.6"
-            fill="none"
-            opacity=".55"
-            strokeLinecap="round"
-          >
-            <path d="M 430 150 q 5 -5 10 0 q 5 -5 10 0" />
-            <path d="M 470 134 q 4 -4 8 0 q 4 -4 8 0" />
-            <path d="M 452 168 q 3 -3 6 0 q 3 -3 6 0" />
-          </g>
-
-          {/* Mountains + lake */}
-          <path
-            d="M 392 244 L 470 214 L 530 236 L 600 206 L 680 236 L 752 222 V 314 H 392 Z"
-            fill="url(#ha-mountain)"
-            opacity=".75"
-          />
-          <path d="M 392 264 L 480 244 L 560 260 L 640 240 L 752 258 V 314 H 392 Z" fill="#2E6170" opacity=".72" />
-          <rect x="392" y="274" width="360" height="40" fill="url(#ha-lake)" opacity=".9" />
-
-          {/* Target cloud with signal rings */}
-          <g className="ha-target-cloud">
-            <circle cx="554" cy="188" r="38" fill="#7DD3FC" opacity=".45" filter="url(#ha-blur)" />
-            <g className="ha-ring" stroke="#38BDF8" strokeWidth="1.6" fill="none">
-              <circle cx="554" cy="188" r="44" />
-            </g>
-            <g className="ha-ring" stroke="#38BDF8" strokeWidth="1.4" fill="none" style={{ animationDelay: '1.7s' }}>
-              <circle cx="554" cy="188" r="44" />
-            </g>
-            <path
-              d="M 500 180 a 24 24 0 0 1 24 -25 a 29 29 0 0 1 55 -7 a 27 27 0 0 1 28 33 a 23 23 0 0 1 -7 43 h -74 a 25 25 0 0 1 -26 -44 z"
-              fill="#FFFFFF"
-              stroke="#38BDF8"
-              strokeWidth="2.4"
-            />
-          </g>
-        </g>
-
-        {/* Glass sheen */}
-        <rect x="392" y="70" width="360" height="244" rx="18" fill="url(#ha-glass)" />
-
-        {/* Frame */}
-        <rect x="392" y="70" width="360" height="244" rx="18" fill="none" stroke="#FFFFFF" strokeWidth="6" />
-        <path d="M 378 330 H 768" stroke="#FFFFFF" strokeWidth="12" strokeLinecap="round" />
-      </g>
-
-      {/* ===== Server rack on the left ===== */}
-      <g className="ha-machine-glow">
-        <rect x="58" y="136" width="226" height="268" rx="22" fill="#22D3EE" opacity=".22" filter="url(#ha-blur)" />
-        <rect x="74" y="150" width="150" height="236" rx="14" fill="url(#ha-machine)" stroke="#0F172A" strokeWidth="3" />
-        <rect x="224" y="150" width="44" height="236" rx="10" fill="url(#ha-machine-side)" stroke="#0F172A" strokeWidth="3" />
-        {[0, 1, 2, 3, 4, 5, 6, 7].map(i => (
-          <line
-            key={`vent-${i}`}
-            x1="232"
-            y1={170 + i * 22}
-            x2="260"
-            y2={170 + i * 22}
-            stroke="#0F172A"
-            strokeWidth="3"
-            opacity=".7"
-          />
-        ))}
-        <rect x="88" y="164" width="124" height="206" rx="10" fill="#020617" opacity=".55" />
-
-        {/* Status strip */}
-        <rect x="96" y="170" width="108" height="14" rx="3" fill="#04121C" stroke="#155E75" strokeWidth="1" />
-        <circle cx="103" cy="177" r="2.4" fill="#34D399" />
-        <text x="110" y="180" fontSize="7.5" fontFamily={MONO} fill="#5EEAD4">
-          99.99% uptime
-        </text>
-
-        {/* Rack units */}
-        {[0, 1, 2, 3, 4].map(i => (
-          <g key={i} transform={`translate(0 ${i * 36})`}>
-            <rect x="96" y="190" width="108" height="30" rx="6" fill="#111827" stroke="#1E293B" />
-            <circle cx="110" cy="205" r="10" fill="#22D3EE" opacity=".22" filter="url(#ha-soft)" />
-            <circle className="ha-led" cx="110" cy="205" r="4.5" style={{ animationDelay: `${i * 0.32}s` }} />
-            <circle cx="122" cy="205" r="2.8" fill="#4ADE80" opacity=".9" />
-            <rect x="134" y="200" width="56" height="4" rx="2" fill="#38BDF8" opacity=".6" />
-            <rect x="134" y="208" width="38" height="3" rx="1.5" fill="#38BDF8" opacity=".35" />
-          </g>
-        ))}
-
-        <path d="M 92 386 V 398 M 210 386 V 398" stroke="#0F172A" strokeWidth="8" strokeLinecap="round" />
-      </g>
-
-      {/* ===== Wooden desk ===== */}
-      <path d="M 38 386 H 1112 L 1140 500 H 0 Z" fill="url(#ha-wood)" />
-      <path d="M 38 386 H 1112 L 1104 405 H 46 Z" fill="url(#ha-wood-top)" />
-      <path
-        d="M 88 430 C 260 418 460 460 680 438 S 1010 422 1120 450"
-        fill="none"
-        stroke="#6B3E2E"
-        strokeWidth="2"
-        opacity=".4"
+      {/* ===== Soft diorama floating shadow ===== */}
+      <polygon
+        points={quad([-185, -165, -24], [195, -165, -24], [195, 155, -24], [-185, 155, -24])}
+        fill="#A4724B"
+        opacity=".22"
+        filter="url(#ih-blur-lg)"
       />
-      <path
-        d="M 120 470 C 330 455 520 486 760 466 S 1030 468 1130 480"
-        fill="none"
-        stroke="#6B3E2E"
-        strokeWidth="2"
-        opacity=".25"
+
+      {/* ===== Isometric Stage Floor Slab ===== */}
+      <IsoBox
+        x0={-185}
+        x1={195}
+        y0={-165}
+        y1={155}
+        z0={-18}
+        z1={0}
+        top="url(#ih-floor)"
+        right="#D2A980"
+        left="#DFBA93"
       />
-      <rect x="64" y="414" width="130" height="70" rx="6" fill="#A85D36" stroke="#6B3E2E" strokeWidth="2" opacity=".85" />
-      <rect x="956" y="414" width="130" height="70" rx="6" fill="#A85D36" stroke="#6B3E2E" strokeWidth="2" opacity=".85" />
-      <rect x="118" y="444" width="22" height="4" rx="2" fill="#3B2418" />
-      <rect x="1010" y="444" width="22" height="4" rx="2" fill="#3B2418" />
 
-      {/* ===== Animated sunbeams from the window across the desk ===== */}
-      <g fill="url(#ha-beam)">
-        <polygon className="ha-beam-a" points="470,330 610,330 980,500 560,500" />
-        <polygon className="ha-beam-b" points="560,330 660,330 1080,500 820,500" />
-      </g>
+      {/* ===== Back Cutaway Walls (soft architectural shell) ===== */}
+      <IsoBox
+        x0={-197}
+        x1={-185}
+        y0={-177}
+        y1={155}
+        z0={-18}
+        z1={204}
+        top="#FFF9F0"
+        right="url(#ih-wall-l)"
+        left="#E6C8A8"
+      />
+      <IsoBox
+        x0={-185}
+        x1={195}
+        y0={-177}
+        y1={-165}
+        z0={-18}
+        z1={204}
+        top="#F7E5CE"
+        right="#DEC0A0"
+        left="url(#ih-wall-r)"
+      />
 
-{/* ===== Tiny desk robot companion ===== */}
-<g className="ha-float">
-  {/* Hover glow */}
-  <ellipse cx="530" cy="452" rx="22" ry="4" fill="#22D3EE" opacity=".35" filter="url(#ha-blur)" />
+      {/* Minimal baseboard trim */}
+      <polygon
+        points={quad([-184.8, -165, 8], [-184.8, 155, 8], [-184.8, 155, 0], [-184.8, -165, 0])}
+        fill="#E4C29E"
+        opacity=".6"
+      />
+      <polygon
+        points={quad([-185, -164.8, 8], [195, -164.8, 8], [195, -164.8, 0], [-185, -164.8, 0])}
+        fill="#D8B38E"
+        opacity=".6"
+      />
 
-  {/* Antenna */}
-  <line x1="530" y1="404" x2="530" y2="414" stroke="#94A3B8" strokeWidth="1.5" strokeLinecap="round" />
-  <circle className="ha-blink" cx="530" cy="401" r="2.5" fill="#FBBF24" />
-
-  {/* Body */}
-  <rect x="510" y="414" width="40" height="32" rx="9" fill="#1E293B" stroke="#0B1220" strokeWidth="2" />
-  <rect x="510" y="414" width="40" height="10" rx="9" fill="#334155" />
-  <rect x="510" y="420" width="40" height="4" fill="#334155" />
-
-  {/* Screen face */}
-  <rect x="514" y="420" width="32" height="18" rx="4" fill="#04121C" stroke="#22D3EE" strokeWidth="1.2" />
-
-  {/* Eyes (blink + look around) */}
-  <g className="ha-robot-eyes">
-    <rect x="521" y="424" width="4" height="8" rx="2" fill="#5EEAD4" />
-    <rect x="535" y="424" width="4" height="8" rx="2" fill="#5EEAD4" />
-  </g>
-
-  {/* Status mouth */}
-  <rect x="524" y="435" width="12" height="2" rx="1" fill="#22D3EE" opacity=".7" />
-
-  {/* Side bolts */}
-  <circle cx="509" cy="432" r="2.5" fill="#475569" />
-  <circle cx="551" cy="432" r="2.5" fill="#475569" />
-
-  {/* Little feet */}
-  <rect x="516" y="444" width="6" height="4" rx="1.5" fill="#0F172A" />
-  <rect x="538" y="444" width="6" height="4" rx="1.5" fill="#0F172A" />
-</g>
-
-      {/* ===== Dual monitor setup ===== */}
+      {/* ===== Recessed Evening Vista Window on Back-Left Wall (No Bars) ===== */}
       <g>
-        {/* Wall light spill */}
-        <rect x="690" y="214" width="190" height="150" rx="16" fill="#22D3EE" opacity=".10" filter="url(#ha-blur)" />
-        <rect x="864" y="194" width="196" height="170" rx="16" fill="#34D399" opacity=".10" filter="url(#ha-blur)" />
-
-        {/* Shared desk shadow + screen glow */}
-        <ellipse cx="875" cy="394" rx="190" ry="9" fill="#000000" opacity=".14" />
-        <ellipse cx="875" cy="396" rx="176" ry="12" fill="#38BDF8" opacity=".18" filter="url(#ha-blur)" />
-        <ellipse cx="784" cy="392" rx="84" ry="10" fill="#22D3EE" opacity=".16" filter="url(#ha-blur)" />
-        <ellipse cx="962" cy="392" rx="90" ry="10" fill="#34D399" opacity=".15" filter="url(#ha-blur)" />
-
-        {/* --- Left monitor stand --- */}
-        <path d="M 776 354 L 792 354 L 796 384 L 772 384 Z" fill="#263348" stroke="#0B1220" strokeWidth="2" strokeLinejoin="round" />
-        <rect x="746" y="384" width="76" height="9" rx="4.5" fill="#1E293B" stroke="#0B1220" strokeWidth="2" />
-        <line x1="752" y1="386.5" x2="816" y2="386.5" stroke="#94A3B8" strokeWidth="1.2" opacity=".65" />
-
-        {/* ===== Left / window-side monitor ===== */}
-        <g>
-          <rect x="700" y="224" width="168" height="130" rx="11" fill="#0F172A" stroke="#1E293B" strokeWidth="2" />
-          <rect x="708" y="232" width="152" height="114" rx="6" fill="url(#ha-screen)" stroke="#22D3EE" strokeWidth="1.8" />
-
-          <g clipPath="url(#ha-screen-l)">
-            <rect x="708" y="232" width="152" height="114" fill="url(#ha-screen-glow)" />
-            <rect className="ha-scan" x="708" y="232" width="152" height="34" fill="#7DD3FC" opacity=".14" />
-
-            {/* Subtle grid */}
-            <g stroke="#155E75" strokeWidth=".6" opacity=".3">
-              {[0, 1, 2, 3, 4, 5].map(i => (
-                <line key={`gx-${i}`} x1={716 + i * 24} y1="252" x2={716 + i * 24} y2="336" />
-              ))}
-              {[0, 1, 2, 3].map(i => (
-                <line key={`gy-${i}`} x1="714" y1={256 + i * 22} x2="858" y2={256 + i * 22} />
-              ))}
-            </g>
-
-            {/* Window dots + divider */}
-            <circle cx="718" cy="242" r="2.6" fill="#F472B6" />
-            <circle cx="728" cy="242" r="2.6" fill="#FBBF24" />
-            <circle cx="738" cy="242" r="2.6" fill="#34D399" />
-            <line x1="714" y1="250" x2="854" y2="250" stroke="#155E75" strokeWidth="1.2" opacity=".9" />
-
-            {/* Topology graph */}
-            <g stroke="#38BDF8" strokeWidth="1.6" opacity=".65">
-              <line x1="744" y1="276" x2="776" y2="260" />
-              <line x1="744" y1="276" x2="778" y2="304" />
-              <line x1="744" y1="276" x2="750" y2="320" />
-              <line x1="776" y1="260" x2="812" y2="282" />
-              <line x1="778" y1="304" x2="812" y2="282" />
-            </g>
-            <g>
-              <circle cx="744" cy="276" r="10" fill="#38BDF8" opacity=".18" />
-              <circle cx="744" cy="276" r="4.8" fill="#38BDF8" />
-              <circle cx="743" cy="275" r="1.5" fill="#ECFEFF" />
-
-              <circle cx="776" cy="260" r="10" fill="#34D399" opacity=".18" />
-              <circle cx="776" cy="260" r="4.8" fill="#34D399" />
-              <circle cx="775" cy="259" r="1.5" fill="#ECFEFF" />
-
-              <circle cx="778" cy="304" r="10" fill="#FBBF24" opacity=".18" />
-              <circle cx="778" cy="304" r="4.8" fill="#FBBF24" />
-              <circle cx="777" cy="303" r="1.5" fill="#FFFBEB" />
-
-              <circle cx="812" cy="282" r="11" fill="#22D3EE" opacity=".18" />
-              <circle cx="812" cy="282" r="5.4" fill="#22D3EE" />
-              <circle cx="811" cy="281" r="1.6" fill="#ECFEFF" />
-
-              <circle cx="750" cy="320" r="9" fill="#5EEAD4" opacity=".18" />
-              <circle cx="750" cy="320" r="4.2" fill="#5EEAD4" />
-              <circle cx="749" cy="319" r="1.3" fill="#ECFEFF" />
-            </g>
-
-            {/* Sparkline panel */}
-            <rect x="822" y="256" width="34" height="32" rx="3" fill="#07131C" stroke="#22D3EE" strokeWidth="1.3" />
-            <polyline
-              points="826,280 832,270 838,275 844,265 852,270"
-              fill="none"
-              stroke="#34D399"
-              strokeWidth="2.2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-            <circle cx="852" cy="270" r="2.2" fill="#FBBF24" />
-
-            {/* Status pills */}
-            <rect x="822" y="294" width="34" height="5" rx="2.5" fill="#5EEAD4" opacity=".65" />
-            <rect x="822" y="303" width="28" height="5" rx="2.5" fill="#38BDF8" opacity=".6" />
-            <rect x="822" y="312" width="30" height="5" rx="2.5" fill="#FBBF24" opacity=".6" />
-
-            {/* Bottom pills */}
-            <rect x="716" y="330" width="52" height="4" rx="2" fill="#38BDF8" opacity=".55" />
-            <rect x="776" y="330" width="32" height="4" rx="2" fill="#34D399" opacity=".5" />
-          </g>
-        </g>
-
-        {/* --- Right monitor stand --- */}
-        <path d="M 954 354 L 970 354 L 974 384 L 950 384 Z" fill="#263348" stroke="#0B1220" strokeWidth="2" strokeLinejoin="round" />
-        <rect x="922" y="384" width="80" height="9" rx="4.5" fill="#1E293B" stroke="#0B1220" strokeWidth="2" />
-        <line x1="928" y1="386.5" x2="996" y2="386.5" stroke="#94A3B8" strokeWidth="1.2" opacity=".65" />
-
-        {/* ===== Right / larger monitor ===== */}
-        <g>
-          <rect x="874" y="204" width="176" height="150" rx="11" fill="#0F172A" stroke="#1E293B" strokeWidth="2" />
-          <rect x="883" y="213" width="158" height="132" rx="7" fill="url(#ha-screen)" stroke="#34D399" strokeWidth="1.8" />
-
-          <g clipPath="url(#ha-screen-r)">
-            <rect x="883" y="213" width="158" height="132" fill="url(#ha-screen-glow)" />
-            <rect
-              className="ha-scan"
-              x="883"
-              y="213"
-              width="158"
-              height="40"
-              fill="#7DD3FC"
-              opacity=".12"
-              style={{ animationDelay: '2.2s' }}
-            />
-
-            {/* Window dots + divider */}
-            <circle cx="893" cy="223" r="2.8" fill="#FBBF24" />
-            <circle cx="903" cy="223" r="2.8" fill="#38BDF8" />
-            <circle cx="913" cy="223" r="2.8" fill="#34D399" />
-            <circle className="ha-blink" cx="1034" cy="223" r="3" style={{ animationDelay: '.8s' }} />
-            <line x1="889" y1="230" x2="1037" y2="230" stroke="#155E75" strokeWidth="1.2" opacity=".9" />
-
-            {/* Sidebar */}
-            <rect x="888" y="235" width="34" height="10" rx="2" fill="#38BDF8" opacity=".16" />
-            {[0, 1, 2, 3, 4, 5].map(i => (
-              <g key={i}>
-                <circle
-                  cx="893.5"
-                  cy={252 + i * 13}
-                  r="2"
-                  fill={i % 3 === 0 ? '#34D399' : i % 3 === 1 ? '#38BDF8' : '#FBBF24'}
-                />
-                <rect
-                  x="899"
-                  y={250 + i * 13}
-                  width="16"
-                  height="4"
-                  rx="2"
-                  fill="#5EEAD4"
-                  opacity={0.42 + i * 0.07}
-                />
-              </g>
-            ))}
-
-            {/* Chart label */}
-            <text x="1034" y="238" textAnchor="end" fontSize="6" fontFamily={MONO} fill="#5EEAD4" opacity=".7">
-              requests/s
-            </text>
-
-            {/* Area + line chart */}
-            <g stroke="#155E75" strokeWidth="1" opacity=".8">
-              <line x1="926" y1="248" x2="1036" y2="248" />
-              <line x1="926" y1="262" x2="1036" y2="262" />
-              <line x1="926" y1="276" x2="1036" y2="276" />
-            </g>
-            <path
-              d="M 928 276 L 942 262 L 956 268 L 970 248 L 984 256 L 998 240 L 1012 250 L 1030 238 L 1030 280 L 928 280 Z"
-              fill="#34D399"
-              opacity=".2"
-            />
-            <polyline
-              points="928,276 942,262 956,268 970,248 984,256 998,240 1012,250 1030,238"
-              fill="none"
-              stroke="#5EEAD4"
-              strokeWidth="2.2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-            <polyline
-              points="928,270 946,264 964,270 982,254 1000,260 1018,246 1034,252"
-              fill="none"
-              stroke="#FBBF24"
-              strokeWidth="1.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              opacity=".8"
-            />
-            <circle cx="998" cy="240" r="2.6" fill="#FBBF24" />
-
-            {/* Bars */}
-            {[
-              { h: 16, c: '#34D399' },
-              { h: 26, c: '#38BDF8' },
-              { h: 12, c: '#FBBF24' },
-              { h: 22, c: '#5EEAD4' },
-              { h: 15, c: '#38BDF8' },
-              { h: 18, c: '#34D399' },
-            ].map((b, i) => (
-              <rect
-                key={i}
-                x={928 + i * 9}
-                y={332 - b.h}
-                width="6"
-                height={b.h}
-                rx="1.5"
-                fill={b.c}
-                opacity=".85"
-              />
-            ))}
-
-            {/* Donut */}
-            <g>
-              <circle cx="1008" cy="318" r="11" fill="none" stroke="#1E293B" strokeWidth="5" />
-              <circle
-                cx="1008"
-                cy="318"
-                r="11"
-                fill="none"
-                stroke="#38BDF8"
-                strokeWidth="5"
-                strokeDasharray="30 39"
-                strokeLinecap="round"
-                transform="rotate(-90 1008 318)"
-              />
-              <circle
-                cx="1008"
-                cy="318"
-                r="11"
-                fill="none"
-                stroke="#34D399"
-                strokeWidth="5"
-                strokeDasharray="14 55"
-                strokeDashoffset="-34"
-                strokeLinecap="round"
-                transform="rotate(-90 1008 318)"
-              />
-              <circle cx="1008" cy="318" r="3.4" fill="#07131C" />
-            </g>
-          </g>
-        </g>
-      </g>
-
-      {/* ===== Keyboard ===== */}
-      <g>
-        <ellipse cx="872" cy="446" rx="112" ry="9" fill="#000000" opacity=".18" />
-        <ellipse cx="872" cy="444" rx="118" ry="12" fill="#22D3EE" opacity=".10" filter="url(#ha-blur)" />
-
+        {/* Crisp outer wall trim around opening */}
         <polygon
-          points="790,396 960,396 980,438 764,438"
-          fill="url(#ha-kbd-base)"
-          stroke="#0B1220"
-          strokeWidth="3"
-          strokeLinejoin="round"
+          points={quad([-184.8, 22, 189], [-184.8, -132, 189], [-184.8, -132, 62], [-184.8, 22, 62])}
+          fill="#FFFDF9"
+          opacity=".95"
         />
-        <polygon points="790,396 960,396 962,401 788,401" fill="#94A3B8" opacity=".65" />
-        <polygon points="795,400 955,400 973,435 771,435" fill="#0B1220" opacity=".4" />
 
-        {kbRows.map((row, ri) => {
-          const left = kbLeftAt(row.y) + 6
-          const right = kbRightAt(row.y) - 6
-          const gap = 2
-          const w = (right - left - gap * (row.count - 1)) / row.count
+        {/* Window evening sky + level horizon scenery inside recessed glass */}
+        <g clipPath="url(#ih-win-clip)">
+          <rect x="370" y="45" width="150" height="180" fill="url(#ih-sky)" />
+
+          {/* Faint twilight stars in upper sky */}
+          {[
+            [402, 92, 1.1, 0.75],
+            [438, 76, 1.0, 0.65],
+            [474, 70, 1.2, 0.8],
+            [498, 84, 0.9, 0.6],
+            [456, 94, 0.85, 0.5],
+          ].map(([sx, sy, sr, op], i) => (
+            <circle key={i} cx={sx} cy={sy} r={sr} fill="#FFFDF5" opacity={op} />
+          ))}
+
+          {/* Low setting sun near the horizon */}
+          <circle cx="484" cy="148" r="32" fill="url(#ih-sun)" />
+          <circle cx="484" cy="148" r="8.5" fill="#FFF3C4" />
+
+          {/* Soft dusk drifting clouds */}
+          <g className="ih-cloud-a" opacity=".32">
+            <ellipse cx="406" cy="112" rx="17" ry="6" fill="#FDE2C4" />
+            <ellipse cx="418" cy="108" rx="12" ry="6.5" fill="#FDE2C4" />
+          </g>
+          <g className="ih-cloud-b" opacity=".28">
+            <ellipse cx="482" cy="110" rx="16" ry="5" fill="#FBC8A5" />
+            <ellipse cx="493" cy="107" rx="11" ry="5.5" fill="#FBC8A5" />
+          </g>
+
+          {/* Level distant dusk mountain ranges */}
+          <path
+            d="M 370 166 L 392 152 L 414 160 L 438 144 L 464 156 L 488 142 L 520 156 L 520 225 L 370 225 Z"
+            fill="#433A63"
+            opacity=".72"
+          />
+          <path
+            d="M 370 174 L 402 162 L 432 170 L 462 158 L 494 167 L 520 162 L 520 225 L 370 225 Z"
+            fill="#2B284B"
+            opacity=".85"
+          />
+
+          {/* Level twilight lake with warm sunset shimmer */}
+          <rect x="370" y="172" width="150" height="55" fill="#293556" opacity=".92" />
+          <line x1="468" y1="178" x2="500" y2="178" stroke="#FBBF77" strokeWidth="1.6" strokeLinecap="round" opacity=".75" />
+          <line x1="474" y1="184" x2="494" y2="184" stroke="#FDE68A" strokeWidth="1.2" strokeLinecap="round" opacity=".6" />
+          <line x1="398" y1="188" x2="424" y2="188" stroke="#93C5FD" strokeWidth="1.1" strokeLinecap="round" opacity=".35" />
+
+          {/* Subtle diagonal glass sheen */}
+          <polygon points="390,45 416,45 370,146 370,114" fill="#FFFFFF" opacity=".08" />
+
+          {/* Target cloud (clean white, no blue underline) */}
+          <g className="ih-target-cloud">
+            <circle cx={cloudCx} cy={cloudCy} r="23" fill="#38BDF8" opacity=".24" filter="url(#ih-blur-sm)" />
+            <circle className="ih-ring" cx={cloudCx} cy={cloudCy} r="20" fill="none" stroke="#67E8F9" strokeWidth="1.4" />
+            <path
+              d={`M ${cloudCx - 21} ${cloudCy + 3} a 10 10 0 0 1 10 -10 a 13 13 0 0 1 24 -2 a 11 11 0 0 1 11 13 a 9 9 0 0 1 -3 17 h -32 a 10 10 0 0 1 -10 -18 z`}
+              fill="#FFFFFF"
+            />
+          </g>
+        </g>
+
+        {/* 3D recessed window reveals (shows actual wall thickness) */}
+        <polygon
+          points={quad([-195, 18, 184], [-185, 18, 184], [-185, -128, 184], [-195, -128, 184])}
+          fill="#E5CBB0"
+        />
+        <polygon
+          points={quad([-195, -128, 184], [-185, -128, 184], [-185, -128, 66], [-195, -128, 66])}
+          fill="#F2E1CE"
+        />
+
+        {/* Deep 3D window sill */}
+        <IsoBox
+          x0={-195}
+          x1={-178}
+          y0={-133}
+          y1={23}
+          z0={60}
+          z1={66}
+          top="#FFFDF9"
+          right="#E6D9CB"
+          left="#F3EAE0"
+        />
+      </g>
+
+      {/* Subtle warm sunset beam onto floor */}
+      <polygon
+        className="ih-beam"
+        points={pts([iso(-185, 18, 66), iso(-185, -128, 66), iso(-24, -22, 0), iso(-74, 96, 0)])}
+        fill="url(#ih-beam)"
+      />
+
+      {/* Minimal accent shelf on Back-Right Wall */}
+      <g>
+        <IsoBox
+          x0={-22}
+          x1={76}
+          y0={-165}
+          y1={-144}
+          z0={170}
+          z1={176}
+          top="#DFB287"
+          right="#B78459"
+          left="#C89669"
+        />
+        <IsoBox x0={-8} x1={6} y0={-160} y1={-148} z0={176} z1={188} top="#C96F4B" right="#9C4D30" left="#B35D3C" />
+        <circle cx={iso(-1, -154, 193)[0]} cy={iso(-1, -154, 193)[1]} r="6.5" fill="#4ADE80" />
+        <circle cx={iso(4, -154, 192)[0]} cy={iso(4, -154, 192)[1]} r="5" fill="#22C55E" />
+        <IsoBox x0={32} x1={40} y0={-160} y1={-148} z0={176} z1={196} top="#60A5FA" right="#2563EB" left="#3B82F6" />
+        <IsoBox x0={42} x1={50} y0={-160} y1={-148} z0={176} z1={192} top="#FBBF24" right="#D97706" left="#F59E0B" />
+      </g>
+
+      {/* ===== Sleek Miniature Server Rack on the Left ===== */}
+      <g>
+        <polygon
+          points={quad([-178, 54, 0.5], [-112, 54, 0.5], [-112, 120, 0.5], [-178, 120, 0.5])}
+          fill="#22D3EE"
+          opacity=".14"
+          filter="url(#ih-blur-sm)"
+        />
+        <polygon
+          points={quad([-174, 58, 0.5], [-116, 58, 0.5], [-116, 118, 0.5], [-174, 118, 0.5])}
+          fill="#0F172A"
+          opacity=".22"
+          filter="url(#ih-blur-sm)"
+        />
+
+        {/* 4 small cabinet leveling feet */}
+        <IsoBox x0={-169} x1={-163} y0={63} y1={69} z0={0} z1={5} top="#1E293B" right="#0F172A" left="#1E293B" />
+        <IsoBox x0={-129} x1={-123} y0={63} y1={69} z0={0} z1={5} top="#1E293B" right="#0F172A" left="#1E293B" />
+        <IsoBox x0={-169} x1={-163} y0={105} y1={111} z0={0} z1={5} top="#1E293B" right="#0F172A" left="#1E293B" />
+        <IsoBox x0={-129} x1={-123} y0={105} y1={111} z0={0} z1={5} top="#1E293B" right="#0F172A" left="#1E293B" />
+
+        {/* Sleek server cabinet chassis */}
+        <IsoBox
+          x0={-172}
+          x1={-120}
+          y0={60}
+          y1={114}
+          z0={5}
+          z1={148}
+          top="#475E75"
+          right="#1A283D"
+          left="#263850"
+        />
+
+        {/* Top recessed cooling exhaust grille + telemetry emitter pad */}
+        <polygon
+          points={quad([-164, 68, 148.3], [-128, 68, 148.3], [-128, 106, 148.3], [-164, 106, 148.3])}
+          fill="#1E2E42"
+        />
+        {[0, 1, 2, 3, 4].map(i => {
+          const x = -160 + i * 7
+          const p1 = iso(x, 72, 148.5)
+          const p2 = iso(x, 102, 148.5)
+          return <line key={i} x1={p1[0]} y1={p1[1]} x2={p2[0]} y2={p2[1]} stroke="#0F172A" strokeWidth="1.8" opacity=".6" />
+        })}
+        <ellipse cx={pSrvTop[0]} cy={pSrvTop[1]} rx="7" ry="3.2" fill="#22D3EE" opacity=".28" />
+        <ellipse className="ih-blink" cx={pSrvTop[0]} cy={pSrvTop[1]} rx="3.2" ry="1.5" fill="#67E8F9" />
+
+        {/* Front bezel frame & deep recessed rack bay */}
+        <polygon
+          points={pts([srvPt(0.06, 0.04), srvPt(0.94, 0.04), srvPt(0.94, 0.96), srvPt(0.06, 0.96)])}
+          fill="#0B1322"
+          stroke="#334155"
+          strokeWidth="1.2"
+        />
+
+        {/* Top 1U Network Switch */}
+        <polygon
+          points={pts([srvPt(0.11, 0.08), srvPt(0.89, 0.08), srvPt(0.89, 0.16), srvPt(0.11, 0.16)])}
+          fill="#162438"
+        />
+        <circle className="ih-blink" cx={srvPt(0.18, 0.12)[0]} cy={srvPt(0.18, 0.12)[1]} r="1.9" fill="#34D399" />
+        {[0, 1, 2, 3, 4, 5].map(p => {
+          const pt = srvPt(0.32 + p * 0.09, 0.12)
           return (
-            <g key={ri}>
-              {Array.from({ length: row.count }).map((_, i) => (
-                <rect
-                  key={i}
-                  x={left + i * (w + gap)}
-                  y={row.y}
-                  width={w}
-                  height={row.h}
-                  rx="1.8"
-                  fill="url(#ha-keycap)"
-                  opacity=".95"
-                />
-              ))}
+            <circle
+              key={p}
+              cx={pt[0]}
+              cy={pt[1]}
+              r="1.3"
+              fill={p % 3 === 0 ? '#38BDF8' : p % 2 === 0 ? '#34D399' : '#FBBF24'}
+              opacity=".85"
+            />
+          )
+        })}
+
+        {/* 5 Crisp 2U Compute Blades */}
+        {[0, 1, 2, 3, 4].map(i => {
+          const vTop = 0.195 + i * 0.122
+          const vMid = vTop + 0.048
+          const led = srvPt(0.19, vMid)
+          const b1 = srvPt(0.32, vMid - 0.012)
+          const b2 = srvPt(0.66, vMid - 0.012)
+          const c1 = srvPt(0.32, vMid + 0.018)
+          const c2 = srvPt(0.54, vMid + 0.018)
+          const bay1 = srvPt(0.75, vTop + 0.018)
+          const bay2 = srvPt(0.75, vTop + 0.078)
+          const bay3 = srvPt(0.83, vTop + 0.018)
+          const bay4 = srvPt(0.83, vTop + 0.078)
+          return (
+            <g key={i}>
+              <polygon
+                points={pts([
+                  srvPt(0.11, vTop),
+                  srvPt(0.89, vTop),
+                  srvPt(0.89, vTop + 0.096),
+                  srvPt(0.11, vTop + 0.096),
+                ])}
+                fill="#142236"
+                stroke="#22344D"
+                strokeWidth="0.7"
+              />
+              <circle cx={led[0]} cy={led[1]} r="4.2" fill="#22D3EE" opacity=".16" />
+              <circle className="ih-led" cx={led[0]} cy={led[1]} r="2" style={{ animationDelay: `${i * 0.45}s` }} />
+              <line x1={b1[0]} y1={b1[1]} x2={b2[0]} y2={b2[1]} stroke="#38BDF8" strokeWidth="1.8" strokeLinecap="round" opacity=".55" />
+              <line x1={c1[0]} y1={c1[1]} x2={c2[0]} y2={c2[1]} stroke="#5EEAD4" strokeWidth="1.2" strokeLinecap="round" opacity=".35" />
+              <line x1={bay1[0]} y1={bay1[1]} x2={bay2[0]} y2={bay2[1]} stroke="#0B1322" strokeWidth="1.4" />
+              <line x1={bay3[0]} y1={bay3[1]} x2={bay4[0]} y2={bay4[1]} stroke="#0B1322" strokeWidth="1.4" />
             </g>
           )
         })}
 
-        {bottomKeys.map((k, i) => (
-          <rect
-            key={`bk-${i}`}
-            x={k.x}
-            y={k.y}
-            width={k.w}
-            height={k.h}
-            rx="2"
-            fill={i === 2 ? '#F1F5F9' : 'url(#ha-keycap)'}
-            opacity={i === 2 ? '.85' : '.93'}
-          />
-        ))}
-      </g>
-
-      {/* ===== Ergonomic mouse ===== */}
-      <g transform="translate(-18 0)">
-        <ellipse cx="1042" cy="449" rx="26" ry="7" fill="#000000" opacity=".2" />
-        <path
-          d="M 1042 398 C 1058 398 1068 410 1068 425 C 1068 440 1057 450 1042 450 C 1027 450 1016 440 1016 425 C 1016 410 1026 398 1042 398 Z"
-          fill="url(#ha-mouse)"
-          stroke="#0B1220"
-          strokeWidth="3"
+        {/* Bottom 2U UPS / Power Module */}
+        <polygon
+          points={pts([srvPt(0.11, 0.82), srvPt(0.89, 0.82), srvPt(0.89, 0.93), srvPt(0.11, 0.93)])}
+          fill="#101B2B"
+          stroke="#22344D"
+          strokeWidth="0.7"
         />
-        <path d="M 1042 399 V 420" stroke="#0B1220" strokeWidth="2" opacity=".6" />
-        <rect x="1037.5" y="405" width="9" height="16" rx="4.5" fill="#0F172A" opacity=".8" />
-        <rect x="1040" y="408" width="4" height="10" rx="2" fill="#F8FAFC" />
-        <path
-          d="M 1024 406 C 1019 412 1017 419 1018 425"
-          fill="none"
-          stroke="#FFFFFF"
+        <circle cx={srvPt(0.19, 0.875)[0]} cy={srvPt(0.19, 0.875)[1]} r="1.8" fill="#FBBF24" opacity=".85" />
+        <line
+          x1={srvPt(0.32, 0.875)[0]}
+          y1={srvPt(0.32, 0.875)[1]}
+          x2={srvPt(0.82, 0.875)[0]}
+          y2={srvPt(0.82, 0.875)[1]}
+          stroke="#334155"
           strokeWidth="2"
           strokeLinecap="round"
-          opacity=".55"
         />
-        <path
-          d="M 1056 412 C 1060 418 1060 424 1058 429"
-          fill="none"
-          stroke="#FFFFFF"
-          strokeWidth="1.4"
-          strokeLinecap="round"
-          opacity=".35"
+
+        {/* Side panel recessed intake louvers */}
+        <polygon
+          points={quad([-166, 114.3, 134], [-126, 114.3, 134], [-126, 114.3, 20], [-166, 114.3, 20])}
+          fill="#1E2E43"
+          opacity=".6"
+        />
+        {[0, 1, 2, 3, 4].map(i => {
+          const zTop = 122 - i * 8
+          const zBot = 52 - i * 7
+          const t1 = iso(-161, 114.5, zTop)
+          const t2 = iso(-131, 114.5, zTop)
+          const b1 = iso(-161, 114.5, zBot)
+          const b2 = iso(-131, 114.5, zBot)
+          return (
+            <g key={i} stroke="#0F172A" strokeWidth="1.8" strokeLinecap="round" opacity=".55">
+              <line x1={t1[0]} y1={t1[1]} x2={t2[0]} y2={t2[1]} />
+              <line x1={b1[0]} y1={b1[1]} x2={b2[0]} y2={b2[1]} />
+            </g>
+          )
+        })}
+      </g>
+
+      {/* ===== Raised Warm Isometric Wooden Desk (z = 64..72) ===== */}
+      <g>
+        <polygon
+          points={quad([-82, -154, 0.5], [176, -154, 0.5], [176, -44, 0.5], [-82, -44, 0.5])}
+          fill="#9E6E46"
+          opacity=".18"
+          filter="url(#ih-blur-sm)"
+        />
+
+        <IsoBox x0={-78} x1={-68} y0={-152} y1={-142} z0={0} z1={DESK_Z - 8} top="#334155" right="#0F172A" left="#1E293B" />
+        <IsoBox x0={-78} x1={-68} y0={-54} y1={-44} z0={0} z1={DESK_Z - 8} top="#334155" right="#0F172A" left="#1E293B" />
+        <IsoBox x0={164} x1={174} y0={-152} y1={-142} z0={0} z1={DESK_Z - 8} top="#334155" right="#0F172A" left="#1E293B" />
+        <IsoBox x0={164} x1={174} y0={-54} y1={-44} z0={0} z1={DESK_Z - 8} top="#334155" right="#0F172A" left="#1E293B" />
+        <IsoBox x0={-68} x1={164} y0={-150} y1={-144} z0={18} z1={23} top="#334155" right="#0F172A" left="#1E293B" />
+
+        <IsoBox
+          x0={-85}
+          x1={180}
+          y0={-158}
+          y1={-40}
+          z0={DESK_Z - 8}
+          z1={DESK_Z}
+          top="url(#ih-desk-top)"
+          right="#AE6736"
+          left="#C57D48"
+        />
+
+        <polygon
+          points={quad([-48, -124, DESK_Z + 0.2], [148, -124, DESK_Z + 0.2], [140, -90, DESK_Z + 0.2], [-44, -90, DESK_Z + 0.2])}
+          fill="#38BDF8"
+          opacity=".12"
+          filter="url(#ih-blur-sm)"
         />
       </g>
 
-      {/* ===== Coffee mug ===== */}
+      {/* ===== Dual Monitors (Side-by-Side, Isometric) ===== */}
       <g>
-        <ellipse cx="679" cy="443" rx="56" ry="11" fill="#6B3E2E" opacity=".3" />
-        <path d="M 711 360 h 14 a 20 20 0 0 1 0 40 h -8" fill="none" stroke="#F8FAFC" strokeWidth="9" />
+        {/* --- Monitor 1: Left / Window-side (Topology Graph) --- */}
+        <IsoBox x0={-22} x1={4} y0={-136} y1={-118} z0={DESK_Z} z1={DESK_Z + 3} top="#334155" right="#0F172A" left="#1E293B" />
+        <IsoBox x0={-13} x1={-5} y0={-135} y1={-129} z0={DESK_Z + 3} z1={DESK_Z + 16} top="#475569" right="#0F172A" left="#1E293B" />
+        <IsoBox
+          x0={-52}
+          x1={34}
+          y0={-138}
+          y1={-130}
+          z0={DESK_Z + 16}
+          z1={DESK_Z + 78}
+          top="#334155"
+          right="#0F172A"
+          left="#1E293B"
+        />
+        <polygon
+          points={pts([monLPt(0, 0), monLPt(1, 0), monLPt(1, 1), monLPt(0, 1)])}
+          fill="url(#ih-screen)"
+          stroke="#22D3EE"
+          strokeWidth="1.2"
+        />
+        {[
+          { u: 0.08, c: '#F472B6' },
+          { u: 0.14, c: '#FBBF24' },
+          { u: 0.2, c: '#34D399' },
+        ].map((d, i) => {
+          const [cx, cy] = monLPt(d.u, 0.1)
+          return <circle key={i} cx={cx} cy={cy} r="1.5" fill={d.c} />
+        })}
+        <line
+          x1={monLPt(0.05, 0.17)[0]}
+          y1={monLPt(0.05, 0.17)[1]}
+          x2={monLPt(0.95, 0.17)[0]}
+          y2={monLPt(0.95, 0.17)[1]}
+          stroke="#155E75"
+          strokeWidth="0.9"
+        />
+        {topoEdges.map(([a, b], i) => {
+          const p1 = monLPt(topoNodes[a].u, topoNodes[a].v)
+          const p2 = monLPt(topoNodes[b].u, topoNodes[b].v)
+          return (
+            <line
+              key={i}
+              x1={p1[0]}
+              y1={p1[1]}
+              x2={p2[0]}
+              y2={p2[1]}
+              stroke="#38BDF8"
+              strokeWidth="1.1"
+              opacity=".65"
+            />
+          )
+        })}
+        {topoNodes.map((n, i) => {
+          const [cx, cy] = monLPt(n.u, n.v)
+          return (
+            <g key={i}>
+              <circle cx={cx} cy={cy} r={n.r * 1.9} fill={n.c} opacity=".2" />
+              <circle cx={cx} cy={cy} r={n.r} fill={n.c} />
+            </g>
+          )
+        })}
+        {[0.32, 0.48, 0.64].map((v, i) => {
+          const p1 = monLPt(0.77, v)
+          const p2 = monLPt(0.93, v)
+          return (
+            <line
+              key={i}
+              x1={p1[0]}
+              y1={p1[1]}
+              x2={p2[0]}
+              y2={p2[1]}
+              stroke={i === 0 ? '#5EEAD4' : i === 1 ? '#38BDF8' : '#FBBF24'}
+              strokeWidth="2.4"
+              strokeLinecap="round"
+              opacity=".75"
+            />
+          )
+        })}
+
+        {/* --- Monitor 2: Right / Primary (Metrics & Charts) --- */}
+        <IsoBox x0={86} x1={114} y0={-136} y1={-118} z0={DESK_Z} z1={DESK_Z + 3} top="#334155" right="#0F172A" left="#1E293B" />
+        <IsoBox x0={96} x1={104} y0={-135} y1={-129} z0={DESK_Z + 3} z1={DESK_Z + 16} top="#475569" right="#0F172A" left="#1E293B" />
+        <IsoBox
+          x0={52}
+          x1={148}
+          y0={-138}
+          y1={-130}
+          z0={DESK_Z + 16}
+          z1={DESK_Z + 84}
+          top="#334155"
+          right="#0F172A"
+          left="#1E293B"
+        />
+        <polygon
+          points={pts([monRPt(0, 0), monRPt(1, 0), monRPt(1, 1), monRPt(0, 1)])}
+          fill="url(#ih-screen)"
+          stroke="#34D399"
+          strokeWidth="1.2"
+        />
+        {[
+          { u: 0.08, c: '#FBBF24' },
+          { u: 0.14, c: '#38BDF8' },
+          { u: 0.2, c: '#34D399' },
+        ].map((d, i) => {
+          const [cx, cy] = monRPt(d.u, 0.09)
+          return <circle key={i} cx={cx} cy={cy} r="1.6" fill={d.c} />
+        })}
+        <circle
+          className="ih-blink"
+          cx={monRPt(0.92, 0.09)[0]}
+          cy={monRPt(0.92, 0.09)[1]}
+          r="2"
+          fill="#34D399"
+        />
+        <line
+          x1={monRPt(0.05, 0.16)[0]}
+          y1={monRPt(0.05, 0.16)[1]}
+          x2={monRPt(0.95, 0.16)[0]}
+          y2={monRPt(0.95, 0.16)[1]}
+          stroke="#155E75"
+          strokeWidth="0.9"
+        />
+        {[0.28, 0.42, 0.56, 0.7, 0.84].map((v, i) => {
+          const p1 = monRPt(0.08, v)
+          const p2 = monRPt(0.17, v)
+          return (
+            <line
+              key={i}
+              x1={p1[0]}
+              y1={p1[1]}
+              x2={p2[0]}
+              y2={p2[1]}
+              stroke="#5EEAD4"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              opacity={0.4 + i * 0.08}
+            />
+          )
+        })}
+        <polygon
+          points={pts([
+            ...chartLine.map(([u, v]) => monRPt(u, v)),
+            monRPt(0.93, 0.68),
+            monRPt(0.24, 0.68),
+          ])}
+          fill="#34D399"
+          opacity=".2"
+        />
+        <polyline
+          points={pts(chartLine.map(([u, v]) => monRPt(u, v)))}
+          fill="none"
+          stroke="#5EEAD4"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <circle cx={monRPt(0.83, 0.28)[0]} cy={monRPt(0.83, 0.28)[1]} r="2.2" fill="#FBBF24" />
+        {barData.map((b, i) => {
+          const u0 = 0.25 + i * 0.09
+          const u1 = u0 + 0.055
+          return (
+            <polygon
+              key={i}
+              points={pts([
+                monRPt(u0, 0.92 - b.h),
+                monRPt(u1, 0.92 - b.h),
+                monRPt(u1, 0.92),
+                monRPt(u0, 0.92),
+              ])}
+              fill={b.c}
+              opacity=".85"
+            />
+          )
+        })}
+        <circle
+          cx={monRPt(0.84, 0.82)[0]}
+          cy={monRPt(0.84, 0.82)[1]}
+          r="6.2"
+          fill="none"
+          stroke="#1E293B"
+          strokeWidth="2.6"
+        />
+        <circle
+          cx={monRPt(0.84, 0.82)[0]}
+          cy={monRPt(0.84, 0.82)[1]}
+          r="6.2"
+          fill="none"
+          stroke="#38BDF8"
+          strokeWidth="2.6"
+          strokeDasharray="19 22"
+          strokeLinecap="round"
+        />
+      </g>
+
+      {/* ===== Keyboard, Mouse & Coffee Mug (on Desk) ===== */}
+      <g>
+        <IsoBox x0={6} x1={100} y0={-92} y1={-60} z0={DESK_Z} z1={DESK_Z + 4} top="#334155" right="#0F172A" left="#1E293B" />
+        {[0, 1, 2].map(row => (
+          <g key={row}>
+            {[0, 1, 2, 3, 4, 5, 6, 7].map(col => (
+              <polygon
+                key={col}
+                points={quad(
+                  [11 + col * 10.6, -88 + row * 9, DESK_Z + 4.4],
+                  [19.5 + col * 10.6, -88 + row * 9, DESK_Z + 4.4],
+                  [19.5 + col * 10.6, -81.5 + row * 9, DESK_Z + 4.4],
+                  [11 + col * 10.6, -81.5 + row * 9, DESK_Z + 4.4]
+                )}
+                fill="#CBD5E1"
+                opacity=".9"
+              />
+            ))}
+          </g>
+        ))}
+
+        <IsoBox x0={118} x1={134} y0={-84} y1={-64} z0={DESK_Z} z1={DESK_Z + 5} top="#38BDF8" right="#0369A1" left="#0EA5E9" />
+
+        <ellipse cx={mugBase[0]} cy={mugBase[1] + 2} rx="11" ry="5" fill="#9A5B32" opacity=".25" />
         <path
-          d="M 641 356 h 76 l -8 74 a 16 16 0 0 1 -16 15 h -28 a 16 16 0 0 1 -16 -15 z"
+          d={`M ${mugTop[0] + 8} ${mugTop[1] + 4} c 6 0 6 10 0 10`}
+          fill="none"
+          stroke="#F8FAFC"
+          strokeWidth="2.6"
+          strokeLinecap="round"
+        />
+        <path
+          d={`M ${mugTop[0] - 8.5} ${mugTop[1]} L ${mugBase[0] - 7.5} ${mugBase[1]} A 7.5 3.8 0 0 0 ${mugBase[0] + 7.5} ${mugBase[1]} L ${mugTop[0] + 8.5} ${mugTop[1]} Z`}
           fill="#F8FAFC"
           stroke="#CBD5E1"
-          strokeWidth="3"
+          strokeWidth="1.1"
         />
-        <path d="M 647 362 h 64 l -3 22 h -58 z" fill="#E2E8F0" opacity=".55" />
-        <ellipse cx="679" cy="356" rx="38" ry="10" fill="#FFFFFF" stroke="#CBD5E1" strokeWidth="3" />
-        <ellipse cx="679" cy="358" rx="30" ry="6" fill="#7C4A2D" />
-        <text x="679" y="390" textAnchor="middle" fontSize="12" fontWeight="800" fill="#9A3412">
-          Where&apos;s my
-        </text>
-        <text x="679" y="407" textAnchor="middle" fontSize="14" fontWeight="800" fill="#9A3412">
-          coffee
-        </text>
-        <path d="M 653 424 q 26 10 52 0" fill="none" stroke="#9A3412" strokeWidth="2" opacity=".25" />
-      </g>
-      <g className="ha-vapor">
-        {WISPS.map(w => (
+        <ellipse cx={mugTop[0]} cy={mugTop[1]} rx="8.5" ry="4" fill="#FFFFFF" stroke="#CBD5E1" strokeWidth="1.1" />
+        <ellipse cx={mugTop[0]} cy={mugTop[1] + 0.5} rx="6" ry="2.4" fill="#7C4A2D" />
+        {wisps.map((w, i) => (
           <path
-            key={w.cls}
-            className={`ha-wisp ${w.cls}`}
+            key={i}
+            className="ih-wisp"
             d={w.d}
             fill="none"
             stroke="#FFFFFF"
-            strokeWidth="2.6"
+            strokeWidth="1.7"
             strokeLinecap="round"
-            opacity=".6"
             style={{ animationDelay: w.delay }}
           />
         ))}
       </g>
 
-      {/* ===== Flowing paths ===== */}
+      {/* ===== Tiny Robot Companion (Pushed Back on Left Side of Desk) ===== */}
+      <g>
+        <ellipse cx={iso(-60, -86, DESK_Z)[0]} cy={iso(-60, -86, DESK_Z)[1] + 2} rx="18" ry="7" fill="#22D3EE" opacity=".18" filter="url(#ih-blur-sm)" />
+        <ellipse cx={iso(-60, -86, DESK_Z)[0]} cy={iso(-60, -86, DESK_Z)[1] + 1} rx="14" ry="5" fill="#7C4A2D" opacity=".24" />
+
+        {/* Little feet */}
+        <IsoBox x0={-71} x1={-64} y0={-92} y1={-80} z0={DESK_Z} z1={DESK_Z + 3} top="#1E293B" right="#0F172A" left="#0F172A" />
+        <IsoBox x0={-56} x1={-49} y0={-92} y1={-80} z0={DESK_Z} z1={DESK_Z + 3} top="#1E293B" right="#0F172A" left="#0F172A" />
+
+        {/* Compact isometric robot body */}
+        <IsoBox
+          x0={-74}
+          x1={-46}
+          y0={-98}
+          y1={-74}
+          z0={DESK_Z + 3}
+          z1={DESK_Z + 25}
+          top="#475569"
+          right="#1E293B"
+          left="#28364A"
+          stroke="#0F172A"
+          strokeWidth="1"
+        />
+
+        {/* Antenna */}
+        <line
+          x1={iso(-60, -86, DESK_Z + 25)[0]}
+          y1={iso(-60, -86, DESK_Z + 25)[1]}
+          x2={iso(-60, -86, DESK_Z + 33)[0]}
+          y2={iso(-60, -86, DESK_Z + 33)[1]}
+          stroke="#94A3B8"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+        />
+        <circle className="ih-blink" cx={iso(-60, -86, DESK_Z + 35)[0]} cy={iso(-60, -86, DESK_Z + 35)[1]} r="2.3" fill="#FBBF24" />
+
+        {/* Glowing visor on front-left face */}
+        <polygon
+          points={pts([botPt(0.12, 0.22), botPt(0.88, 0.22), botPt(0.88, 0.74), botPt(0.12, 0.74)])}
+          fill="#061420"
+          stroke="#22D3EE"
+          strokeWidth="1"
+        />
+        <g className="ih-robot-eyes">
+          <polygon
+            points={pts([botPt(0.28, 0.34), botPt(0.39, 0.34), botPt(0.39, 0.6), botPt(0.28, 0.6)])}
+            fill="#5EEAD4"
+          />
+          <polygon
+            points={pts([botPt(0.61, 0.34), botPt(0.72, 0.34), botPt(0.72, 0.6), botPt(0.61, 0.6)])}
+            fill="#5EEAD4"
+          />
+        </g>
+        <line
+          x1={botPt(0.38, 0.67)[0]}
+          y1={botPt(0.38, 0.67)[1]}
+          x2={botPt(0.62, 0.67)[0]}
+          y2={botPt(0.62, 0.67)[1]}
+          stroke="#22D3EE"
+          strokeWidth="1.2"
+          strokeLinecap="round"
+          opacity=".65"
+        />
+      </g>
+
+      {/* ===== Ergonomic Isometric Desk Chair ===== */}
+      <g>
+        <ellipse
+          cx={iso(54, -6, 0.5)[0]}
+          cy={iso(54, -6, 0.5)[1] + 2}
+          rx="32"
+          ry="13"
+          fill="#9E6E46"
+          opacity=".24"
+          filter="url(#ih-blur-sm)"
+        />
+
+        {chairLegs.map(([lx, ly], i) => {
+          const hub = iso(chairCenter[0], chairCenter[1], 7)
+          const tip = iso(lx, ly, 4)
+          const wheel = iso(lx, ly, 2)
+          return (
+            <g key={i}>
+              <circle cx={wheel[0]} cy={wheel[1]} r="2.8" fill="#0F172A" />
+              <line x1={hub[0]} y1={hub[1]} x2={tip[0]} y2={tip[1]} stroke="#334155" strokeWidth="3.6" strokeLinecap="round" />
+            </g>
+          )
+        })}
+
+        <IsoBox x0={50} x1={58} y0={-10} y1={-2} z0={7} z1={38} top="#475569" right="#0F172A" left="#1E293B" />
+
+        <IsoBox
+          x0={28}
+          x1={80}
+          y0={-30}
+          y1={16}
+          z0={38}
+          z1={46}
+          top="#47687D"
+          right="#243B4B"
+          left="#334E61"
+        />
+        <polygon
+          points={quad([32, -26, 46.3], [76, -26, 46.3], [76, 12, 46.3], [32, 12, 46.3])}
+          fill="#567B91"
+          opacity=".55"
+        />
+
+        <IsoBox x0={24} x1={29} y0={-10} y1={-4} z0={43} z1={59} top="#334155" right="#0F172A" left="#1E293B" />
+        <IsoBox x0={23} x1={30} y0={-22} y1={10} z0={59} z1={63} top="#475569" right="#0F172A" left="#1E293B" />
+
+        <IsoBox x0={79} x1={84} y0={-10} y1={-4} z0={43} z1={59} top="#334155" right="#0F172A" left="#1E293B" />
+        <IsoBox x0={78} x1={85} y0={-22} y1={10} z0={59} z1={63} top="#475569" right="#0F172A" left="#1E293B" />
+
+        <IsoBox x0={49} x1={59} y0={15} y1={21} z0={41} z1={56} top="#334155" right="#0F172A" left="#1E293B" />
+
+        <IsoBox
+          x0={30}
+          x1={78}
+          y0={14}
+          y1={21}
+          z0={54}
+          z1={98}
+          top="#47687D"
+          right="#243B4B"
+          left="#334E61"
+        />
+        <polygon
+          points={quad([35, 21.3, 92], [73, 21.3, 92], [73, 21.3, 60], [35, 21.3, 60])}
+          fill="#243B4B"
+          opacity=".6"
+        />
+        <line
+          x1={iso(39, 21.5, 68)[0]}
+          y1={iso(39, 21.5, 68)[1]}
+          x2={iso(69, 21.5, 68)[0]}
+          y2={iso(69, 21.5, 68)[1]}
+          stroke="#5EEAD4"
+          strokeWidth="2"
+          strokeLinecap="round"
+          opacity=".45"
+        />
+      </g>
+
+      {/* ===== Two Calm Microservices Data Streams ===== */}
       <g fill="none" strokeLinecap="round">
-        {FLOWS.map(f => (
-          <path key={f.id} d={f.d} stroke="#0EA5E9" strokeWidth="6" opacity=".22" />
+        {flows.map(f => (
+          <path key={f.id} d={f.d} stroke="#0EA5E9" strokeWidth="4.4" opacity=".24" />
         ))}
-        {FLOWS.map(f => (
+        {flows.map(f => (
           <path
-            key={`flow-${f.id}`}
-            className="ha-flow"
+            key={`rail-${f.id}`}
+            className="ih-flow"
             d={f.d}
-            stroke="#67E8F9"
-            strokeWidth="3.4"
-            strokeDasharray="6 14"
-            filter="url(#ha-flow-glow)"
+            stroke="#A5F3FC"
+            strokeWidth="2.1"
+            strokeDasharray="4 14"
+            opacity=".78"
             style={{ animationDelay: f.delay }}
           />
         ))}
       </g>
-      {canOffsetPath && FLOWS.map(f => (
-        <g
-          key={`packet-${f.id}`}
-          className="ha-packet"
-          style={{
-            offsetPath: `path("${f.d}")`,
-            WebkitOffsetPath: `path("${f.d}")`,
-            animationDelay: f.delay,
-            animationDuration: f.dur,
-          }}
-        >
-          <circle r="12" fill="#38BDF8" opacity=".4" filter="url(#ha-soft)" />
-          <circle r="8.5" fill="#A5F3FC" />
-          <circle r="4" fill="#FFFFFF" />
-        </g>
-      ))}
-  {/* Cloud overlay so the incoming flow terminates behind the cloud */}
-  <g pointerEvents="none">
-    <path
-      d="M 500 180 a 24 24 0 0 1 24 -25 a 29 29 0 0 1 55 -7 a 27 27 0 0 1 28 33 a 23 23 0 0 1 -7 43 h -74 a 25 25 0 0 1 -26 -44 z"
-      fill="#FFFFFF"
-      stroke="#38BDF8"
-      strokeWidth="2.4"
-    />
-  </g>
+
+      {canOffsetPath &&
+        flows.map(f => (
+          <g
+            key={`pkt-${f.id}`}
+            className="ih-packet"
+            style={{
+              offsetPath: `path("${f.d}")`,
+              WebkitOffsetPath: `path("${f.d}")`,
+              animationDelay: f.delay,
+              animationDuration: f.dur,
+            }}
+          >
+            <circle r="9" fill="#38BDF8" opacity=".36" filter="url(#ih-blur-sm)" />
+            <circle r="5.2" fill="#A5F3FC" filter="url(#ih-glow)" />
+            <circle r="2.4" fill="#FFFFFF" />
+          </g>
+        ))}
+
+      {/* Front cloud cap so the server-to-cloud packet tucks cleanly behind the cloud */}
+      <g className="ih-target-cloud" pointerEvents="none">
+        <path
+          d={`M ${cloudCx - 21} ${cloudCy + 3} a 10 10 0 0 1 10 -10 a 13 13 0 0 1 24 -2 a 11 11 0 0 1 11 13 a 9 9 0 0 1 -3 17 h -32 a 10 10 0 0 1 -10 -18 z`}
+          fill="#FFFFFF"
+        />
+      </g>
     </svg>
   )
 }
