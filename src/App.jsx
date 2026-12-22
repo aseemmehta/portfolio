@@ -66,10 +66,94 @@ function useReveal(key) {
   }, [key])
 }
 
+const THEME_KEY = 'theme' // shared with the other apps on aseemmehta.github.io
+const systemTheme = () => window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+const storedTheme = () => { try { const t = localStorage.getItem(THEME_KEY); return t === 'light' || t === 'dark' ? t : null } catch { return null } }
+
 function useTheme() {
-  const [t, setT] = useState(() => { try { return localStorage.getItem('theme') || 'light' } catch { return 'light' } })
-  useEffect(() => { document.documentElement.dataset.theme = t; try { localStorage.setItem('theme', t) } catch {} }, [t])
-  return [t, () => setT(t === 'light' ? 'dark' : 'light')]
+  const [t, setT] = useState(() => storedTheme() || (document.documentElement.dataset.theme === 'dark' ? 'dark' : systemTheme()))
+  useEffect(() => { document.documentElement.dataset.theme = t }, [t])
+  useEffect(() => {
+    const onStorage = (e) => {
+      if (e.key !== THEME_KEY) return
+      setT(e.newValue === 'light' || e.newValue === 'dark' ? e.newValue : systemTheme())
+    }
+    const mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null
+    const onSystem = (e) => { if (!storedTheme()) setT(e.matches ? 'dark' : 'light') }
+    window.addEventListener('storage', onStorage)
+    if (mq && mq.addEventListener) mq.addEventListener('change', onSystem)
+    return () => {
+      window.removeEventListener('storage', onStorage)
+      if (mq && mq.removeEventListener) mq.removeEventListener('change', onSystem)
+    }
+  }, [])
+  const toggle = () => {
+    const next = t === 'dark' ? 'light' : 'dark'
+    setT(next)
+    try { localStorage.setItem(THEME_KEY, next) } catch {}
+  }
+  return [t, toggle]
+}
+
+function useTools() {
+  const [tools, setTools] = useState([])
+  useEffect(() => {
+    let alive = true
+    fetch('./tools.json')
+      .then(r => { if (!r.ok) throw new Error('tools.json unavailable'); return r.json() })
+      .then(data => {
+        const list = Array.isArray(data && data.tools) ? data.tools : []
+        const clean = list.map(item => {
+          const url = safeHref(item && item.url)
+          if (!url) return null
+          try {
+            const u = new URL(url)
+            if (u.protocol !== 'https:' || u.hostname !== 'aseemmehta.github.io') return null
+          } catch { return null }
+          const label = typeof item.label === 'string' ? item.label.trim() : ''
+          const description = typeof item.description === 'string' ? item.description.trim() : ''
+          return label ? { label, url, description } : null
+        }).filter(Boolean)
+        if (alive) setTools(clean)
+      })
+      .catch(() => { if (alive) setTools([]) })
+    return () => { alive = false }
+  }, [])
+  return tools
+}
+
+function ToolsMenu({ tools }) {
+  const [open, setOpen] = useState(false)
+  const ref = useRef(null)
+  useEffect(() => {
+    if (!open) return
+    const onPointer = (e) => { if (!ref.current || !ref.current.contains(e.target)) setOpen(false) }
+    const onKey = (e) => {
+      if (e.key === 'Escape') {
+        setOpen(false)
+        ref.current && ref.current.querySelector('.tools-btn').focus()
+      }
+    }
+    document.addEventListener('pointerdown', onPointer)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('pointerdown', onPointer)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [open])
+  if (!tools.length) return null
+  return (<div className="tools" ref={ref}>
+    <button type="button" className="tools-btn" aria-expanded={open} aria-controls="tools-menu" onClick={() => setOpen(v => !v)}>
+      Tools<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+    </button>
+    <div className="tools-menu" id="tools-menu" hidden={!open}>
+      <p className="tools-label">Other sites</p>
+      {tools.map(t => <a key={t.url} href={t.url} target="_blank" rel="noopener noreferrer" onClick={() => { setOpen(false); trackEvent('outbound_tool_click', { label: t.label, href: t.url }) }}>
+        <span className="tools-name">{t.label}</span>
+        {t.description && <small className="tools-desc">{t.description}</small>}
+      </a>)}
+    </div>
+  </div>)
 }
 
 function isSubstackUrl(href) {
@@ -147,8 +231,10 @@ function titleFor(pathname) {
 
 export default function App() {
   const [theme, toggle] = useTheme()
+  const tools = useTools()
   const { pathname } = useLocation()
   const [privacyOpen, setPrivacyOpen] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
 
   useEffect(() => {
     initAnalytics()
@@ -158,6 +244,7 @@ export default function App() {
   useEffect(() => {
     document.title = titleFor(pathname)
     window.scrollTo(0, 0)
+    setMenuOpen(false)
     // After a route change (not the first load), move focus to the page heading so
     // screen readers announce the new page and keyboard users start at the top.
     if (lastPath.current !== null && lastPath.current !== pathname) {
@@ -188,12 +275,22 @@ export default function App() {
 
   const initials = profile.name.split(' ').map(w => w[0]).join('')
   return (<>
-    <header className="bar"><div className="dock">
-      <Link to="/" className="brand"><span className="mono">{initials}</span><span className="nm">{profile.name}</span></Link>
-      <Nav />
-      <button className="tog" onClick={toggle} aria-label="Switch between light and dark theme">{theme === 'light' ? <Moon /> : <Sun />}</button>
-      {safeHref(profile.github) && <Ext className="btn sm ghost" href={profile.github}>GitHub</Ext>}
-      {safeHref(profile.linkedin) && <Ext className="btn sm" href={profile.linkedin}>LinkedIn</Ext>}
+    <header className="bar"><div className={`dock${menuOpen ? ' menu-open' : ''}`}>
+      <div className="brand-row">
+        <Link to="/" className="brand" onClick={() => setMenuOpen(false)}><span className="mono">{initials}</span><span className="nm">{profile.name}</span></Link>
+        <button type="button" className="menu-btn" aria-label={menuOpen ? 'Close menu' : 'Open menu'} aria-expanded={menuOpen} aria-controls="topbar-menu" onClick={() => setMenuOpen(v => !v)}>
+          <span aria-hidden="true">{menuOpen ? '✕' : '☰'}</span>
+        </button>
+      </div>
+      <div className="topbar-menu" id="topbar-menu">
+        <Nav />
+        <div className="top-actions">
+          <ToolsMenu tools={tools} />
+          <button className="tog" onClick={() => { toggle(); }} aria-label="Switch between light and dark theme">{theme === 'light' ? <Moon /> : <Sun />}</button>
+          {safeHref(profile.github) && <Ext className="btn sm ghost" href={profile.github} onClick={() => setMenuOpen(false)}>GitHub</Ext>}
+          {safeHref(profile.linkedin) && <Ext className="btn sm" href={profile.linkedin} onClick={() => setMenuOpen(false)}>LinkedIn</Ext>}
+        </div>
+      </div>
     </div></header>
     <div className="page" onClick={handlePageClick}>
       <main key={pathname} className="route"><Routes>
