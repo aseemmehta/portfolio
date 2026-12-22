@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { Ext } from './ui.jsx'
+import { Ext, safeHref } from './ui.jsx'
 
 // Compact teaser: eyebrow, title, optional tagline, 1-2 line summary, stack pills, button to the detail page.
 // Optional p.externalLink adds a secondary ghost button that opens in a new tab.
@@ -12,7 +12,7 @@ export default function ProjectCard({ p }) {
     <p className="chips">{p.cardTags.map(t => <span key={t}>{t}</span>)}</p>
     <div className="acts">
       <Link className="btn sm" to={'/projects/' + p.slug}>{p.cta}</Link>
-      {p.externalLink && <Ext className="btn sm ghost" href={p.externalLink.href}>{p.externalLink.label}</Ext>}
+      {safeHref(p.externalLink?.href) && <Ext className="btn sm ghost" href={p.externalLink.href}>{p.externalLink.label}</Ext>}
     </div>
   </article>)
 }

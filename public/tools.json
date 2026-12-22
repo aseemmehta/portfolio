@@ -1,0 +1,19 @@
+{
+  "tools": [
+    {
+      "label": "FileSecure",
+      "url": "https://aseemmehta.github.io/filesecure/",
+      "description": "Encrypt and decrypt files privately in your browser"
+    },
+    {
+      "label": "Job Application Tracker",
+      "url": "https://aseemmehta.github.io/job-application-tracker/",
+      "description": "Makes Job tracking simpler across platforms"
+    },
+    {
+      "label": "Tasker",
+      "url": "https://aseemmehta.github.io/Tasker/",
+      "description": "Time based Task tracker"
+    }
+  ]
+}
